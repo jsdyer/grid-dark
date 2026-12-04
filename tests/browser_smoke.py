@@ -24,7 +24,8 @@ def main():
         threading.Thread(target=server.serve_forever, daemon=True).start()
         try:
             with sync_playwright() as p:
-                browser = p.chromium.launch()
+                import os
+                browser = p.chromium.launch(executable_path=os.environ.get('CHROMIUM_PATH'))
                 page = browser.new_page(viewport={"width": 1280, "height": 1000})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -46,6 +47,25 @@ def main():
                     page.select_option("#event",recent)
                     assert "no matched utility bulletins" in page.locator("#power").inner_text()
                     assert int(page.locator("#dailySummary").inner_text().split()[0])>=1
+                page.select_option("#event","nov-2026")
+                page.select_option("#metric","ping-slash24")
+                assert page.locator("#coverage").inner_text()=="80 / 168"
+                page.locator("#jump-low").click()
+                assert "1,630 ÷ 1,669" in page.locator("#reading").inner_text()
+                page.locator("#gaps button").click()
+                assert "0 of 6" in page.locator("#reading").inner_text()
+                page.select_option("#zone","local")
+                assert "0 of 6" in page.locator("#reading").inner_text()
+                page.reload()
+                page.wait_for_selector("#results:visible")
+                assert "0 of 6" in page.locator("#reading").inner_text()
+                page.locator("#jump-low").click()
+                page.select_option("#units","blocks")
+                assert "1,630" in page.locator("#low").inner_text()
+                page.select_option("#metric","bgp")
+                assert "103 hours" in page.locator("#gaps button").inner_text()
+                page.select_option("#metric","ping-slash24")
+                page.select_option("#units","percent")
                 page.screenshot(path=str(screenshots / "desktop.png"))
                 page.set_viewport_size({"width":390,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")

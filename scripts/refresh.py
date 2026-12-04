@@ -19,7 +19,7 @@ def retrieve(url):
         except OSError:
             if attempt==3:raise
             sleep(2**attempt)
-def summarize(series,start,end,baseline_start):
+def summarize(series,start,end,baseline_start,allow_sparse_reference=False):
     step=series['step']
     if step!=series['nativeStep'] or not 60<=step<=3600:raise ValueError('Unsupported or downsampled IODA signal')
     hourly={}
@@ -31,12 +31,15 @@ def summarize(series,start,end,baseline_start):
     required=math.ceil(1800/step)
     valid={t:median(v) for t,v in hourly.items() if len(v)>=required}
     baseline=[v for t,v in valid.items() if baseline_start<=t<start]
-    if len(baseline)<84 or median(baseline)<=0:raise ValueError('Fewer than half the reference week’s hours have usable readings')
-    ref=median(baseline)
-    points=[[t,round(valid[t]/ref*100,1) if t in valid else None,len(hourly.get(t,[]))] for t in range(start,end,3600)]
-    if not any(p[1] is not None for p in points):raise ValueError('No usable hours in the requested interval')
+    ref=median(baseline) if len(baseline)>=84 and median(baseline)>0 else None
+    if ref is None and not allow_sparse_reference:
+        raise ValueError('Reference needs 84 usable hours and a positive median')
+    # Retain exact hourly medians. Never reconstruct these from rounded percentages.
+    points=[[t,round(valid[t]/ref*100,1) if t in valid and ref else None,
+             len(hourly.get(t,[])),valid.get(t)] for t in range(start,end,3600)]
+    if not any(p[3] is not None for p in points):raise ValueError('No usable hours in the requested interval')
     return {'baseline':ref,'baselineHours':len(baseline),'nativeMinutes':step/60,'points':points}
-def calculate(case,metric):
+def calculate(case,metric,rolling=False):
     start=midnight(case['start'],case['zone'])
     end=midnight(case['end'],case['zone'])
     before=start-7*86400
@@ -44,7 +47,7 @@ def calculate(case,metric):
     response=retrieve(url)
     series=[s for group in response['data'] for s in group if s['entityCode']==case['region'] and s['datasource']==metric]
     if len(series)!=1:raise ValueError('Unexpected IODA series count '+str(len(series)))
-    return {**summarize(series[0],start,end,before),'source':url}
+    return {**summarize(series[0],start,end,before,allow_sparse_reference=rolling),'source':url}
 def archive_days(cases,captured,target):
     """Keep each complete local day's first validated summary for later comparison."""
     saved=json.loads(target.read_text()) if target.exists() else {}
@@ -55,7 +58,7 @@ def archive_days(cases,captured,target):
         merged={}
         for metric,series in case['signals'].items():
             hourly={}
-            for t,v,n in series['points']:
+            for t,v,n,*_ in series['points']:
                 if v is not None:
                     day=datetime.fromtimestamp(t,zone).date().isoformat()
                     hourly.setdefault(day,[]).append(v)
@@ -78,7 +81,7 @@ def main():
     jobs=[(k,m) for k in all_cases for m in ['ping-slash24','bgp']]
     def task(pair):
         key,metric=pair
-        return key,metric,calculate(all_cases[key],metric)
+        return key,metric,calculate(all_cases[key],metric,rolling=key.startswith("recent-"))
     with ThreadPoolExecutor(4) as pool:
         for k,m,series in pool.map(task,jobs):all_cases[k].setdefault('signals',{})[m]=series
     payload={'powerReviewed':'2026-11-19','retrieved':now.date().isoformat(),'bulletins':sum(len(v['bulletins']) for v in all_cases.values()),'cases':all_cases}
@@ -90,5 +93,5 @@ def main():
     target.with_suffix('.tmp').write_text(json.dumps(payload,separators=(',',':'))+'\n')
     target.with_suffix('.tmp').replace(target)
     (ROOT/'web'/'status.json').write_text(json.dumps({'retrieved':payload['retrieved'],'bulletins':payload['bulletins'],'cases':2})+'\n')
-    for k,c in all_cases.items():print(k,{m:min(p[1] for p in s['points'] if p[1] is not None) for m,s in c['signals'].items()})
+    for k,c in all_cases.items():print(k,{m:min((p[1] for p in s['points'] if p[1] is not None),default='counts only') for m,s in c['signals'].items()})
 if __name__=='__main__':main()

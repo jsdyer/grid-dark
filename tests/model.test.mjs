@@ -6,3 +6,14 @@ test('Reported time maps to the hour including half-hours and gaps stay unavaila
 test('Fiona case has complete provincial comparisons and independently dated reports',()=>{
  assert.equal(c.fiona.bulletins.length,4);assert.equal(c.island.bulletins.length,6);assert.ok(lowest(c.fiona.signals['ping-slash24'].points)[1]<60);assert.ok(lowest(c.fiona.signals.bgp.points)[1]>80);assert.match(asCSV([['a,b','say "ok"']]),/"say ""ok"""/)
 });
+
+import {coverage,gaps} from '../web/model.mjs';
+test('the fixed November example distinguishes missing slots, low coverage and measured zero',()=>{
+ const saved=JSON.parse(readFileSync('web/nov-2026.json'));
+ const ping=saved.signals['ping-slash24'];
+ assert.deepEqual(coverage(ping),{expected:6,required:3,usable:80});
+ assert.deepEqual(gaps(ping.points),[{start:8,end:95,samples:0}]);
+ assert.equal(lowest(ping.points)[3],1630);
+ assert.deepEqual(gaps(saved.signals.bgp.points),[{start:8,end:110,samples:1}]);
+ assert.deepEqual(gaps([[1,0,6,0],[2,null,6,25]]),[]);
+});

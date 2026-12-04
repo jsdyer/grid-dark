@@ -10,3 +10,19 @@ export function sameHour(points,iso) {
 export function asCSV(rows) {
   return rows.map(r=>r.map(s=>'"'+String(s??'').replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
 }
+
+export function gaps(points) {
+  const spans=[];
+  points.forEach((p,i)=>{
+    if(p[3]!=null)return;
+    const last=spans.at(-1);
+    if(last && last.end===i-1){last.end=i;last.samples+=p[2];}
+    else spans.push({start:i,end:i,samples:p[2]});
+  });
+  return spans;
+}
+
+export function coverage(series){
+  const expected=60/series.nativeMinutes;
+  return {expected,required:Math.ceil(expected/2),usable:series.points.filter(p=>p[3]!=null).length};
+}

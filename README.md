@@ -5,7 +5,7 @@
 Explore Hurricane Fiona in Nova Scotia in 2022 and the November 2024 Vancouver Island windstorm. Match dated electricity bulletins with hourly provincial internet measurements, inspect the lowest hour by metric and download the comparison. Two recent views and a growing daily internet archive cover British Columbia and Nova Scotia.
 
 <!-- coolcode:guide -->
-During Fiona, Nova Scotia’s lowest hourly active-probing signal was 46.0% of its reference median, while the lowest routing signal was 93.4%. Switch measurements, then select a dated utility row to inspect what each source recorded around the same hour.
+Open the November 2026 Nova Scotia example to see why 88 hours are shaded. Choose an hour to inspect its source coverage and reproduce the percentage. Switch to raw block counts or compare routing visibility. During Fiona, the lowest measured probing hour reached 46.0% of its reference median.
 <!-- /coolcode:guide -->
 
 ## Read the measures
@@ -15,6 +15,12 @@ During Fiona, Nova Scotia’s lowest hourly active-probing signal was 46.0% of i
 For each interval, the collector calculates hourly medians of native samples. At least half the expected samples must be present. It takes the median of usable hourly values in the seven days immediately preceding the interval and expresses each hour as a percentage of that baseline. At least 84 baseline hours are required. Missing hours appear as gaps and empty CSV values. Hour selection uses UTC internally and displays local time by default.
 
 Power references contain original factual annotations linked to dated [BC Hydro](https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html) and [Nova Scotia Power](https://www.nspower.ca/about-us/press-releases/2022/09/26/ns-power-hurricane-fiona-update) bulletins. They preserve approximate amounts, geography, publication precision and the measure in each bulletin. BC Hydro's later updates narrow to island customers. Nova Scotia Power's figures count cumulative restorations. Calendar-day-only updates cannot be matched to one hour. The launch edition has ten utility entries. Further power events are manually source-checked. Current utility maps are linked directly. See [BC Hydro legal](https://www.bchydro.com/siteinfo/legal.html), [Nova Scotia Power legal](https://www.nspower.ca/legal) and [IODA’s guidance for analyzing and sharing signal data](https://ioda.inetintel.cc.gatech.edu/reports/ioda-markup/).
+
+## Missing readings and references
+
+The [saved November 2026 example](https://coolcode.ca/grid-dark/?event=nov-2026&metric=ping-slash24&zone=local) preserves the December 4 edition in `web/nov-2026.json`. It contains derived hourly summaries and links to both provinces’ original IODA queries. The same gap appeared in both at the same UTC times. The source responses cannot explain why. A separate BGP gap lasted 103 unusable hours in Nova Scotia. One isolated BGP reading fell below the six-per-hour threshold. To reproduce the example use the exact linked queries and `summarize` with the Nov 26–Dec 3 local midnight bounds (exclusive end) and a seven-day lookback. Keep this example fixed when refreshing the rolling week.
+
+Hourly arrays contain UTC epoch seconds, rounded percent or null, valid source reading count and the unrounded hourly block median or null. Rolling views keep measured block counts if the reference has fewer than 84 usable hours or a nonpositive median. Percentages then stay unavailable. This avoids rejecting a good current week because the preceding week had gaps. The daily percentage archive still requires both complete series with usable references. Entirely unusable current series and invalid storm references still fail collection. The chart and CSV retain missing values and distinguish them from measured zero. Query links preserve the selected hour when it remains in the window.
 
 ## Refresh and scope
 

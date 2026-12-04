@@ -1,6 +1,6 @@
 {
   "title": "Grid Dark",
-  "description": "Compare power restoration bulletins with regional internet measurements during two Canadian storms.",
+  "description": "Compare storm power updates with internet measurements in Nova Scotia and BC. Inspect hourly counts, changes from the previous week and gaps in coverage.",
   "category": "liminal-tools",
   "icon": "activity",
   "tags": [
@@ -9,7 +9,10 @@
     "IODA",
     "Fiona",
     "British Columbia",
-    "Nova Scotia"
+    "Nova Scotia",
+    "active probing",
+    "BGP",
+    "missing measurements"
   ],
   "id": "grid-dark",
   "url": "/grid-dark/",
