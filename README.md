@@ -5,8 +5,10 @@
 Explore Hurricane Fiona in Nova Scotia in 2022 and the November 2024 Vancouver Island windstorm. Match dated electricity bulletins with hourly provincial internet measurements, inspect the lowest hour by metric and download the comparison. Two recent views and a growing daily internet archive cover British Columbia and Nova Scotia.
 
 <!-- coolcode:guide -->
-Open the November 2026 Nova Scotia example to see why 88 hours are shaded. Choose an hour to inspect its source coverage and reproduce the percentage. Switch to raw block counts or compare routing visibility. During Fiona, the lowest measured probing hour reached 46.0% of its reference median.
+Choose the Nova Scotia 97.7% example. A typical hour the week before had 1,669 groups of internet addresses replying to tests. The selected hour had 1,630. That is 39 fewer groups, a 2.3% drop. Compare this with Hurricane Fiona or inspect a grey gap to see why an hour has no reading.
 <!-- /coolcode:guide -->
+
+The default chart shows percentage change. Zero means the hourly count matched the previous week’s median to the displayed precision. Use the chart selector to see the same measurement with the median set to 100%, or switch to counts. Saved links with `units=percent` still open the 100% view. Both bars start at zero and use the same scale. An unavailable hour has no bar.
 
 ## Read the measures
 

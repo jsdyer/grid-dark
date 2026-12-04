@@ -17,3 +17,14 @@ test('the fixed November example distinguishes missing slots, low coverage and m
  assert.deepEqual(gaps(saved.signals.bgp.points),[{start:8,end:110,samples:1}]);
  assert.deepEqual(gaps([[1,0,6,0],[2,null,6,25]]),[]);
 });
+
+import {plotValue} from '../web/model.mjs';
+test('typical, missing, zero and above-typical readings stay distinct on all scales',()=>{
+ for(const [percent,change] of [[97.7,-2.3],[100,0],[0,-100],[105.3,5.3],[null,null]]){
+  const p=[0,percent,6,1630];
+  assert.equal(plotValue(p,'change'),change);
+  assert.equal(plotValue(p,'percent'),percent);
+  assert.equal(plotValue(p,'blocks'),1630);
+ }
+ assert.equal(plotValue([0,null,0,null],'blocks'),null);
+});

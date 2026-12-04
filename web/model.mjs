@@ -26,3 +26,10 @@ export function coverage(series){
   const expected=60/series.nativeMinutes;
   return {expected,required:Math.ceil(expected/2),usable:series.points.filter(p=>p[3]!=null).length};
 }
+
+// Preserve a missing hour even on a scale where zero means a typical reading.
+export function plotValue(point, mode) {
+  if(mode==='blocks') return point[3];
+  if(point[1]==null) return null;
+  return mode==='change' ? Math.round(point[1]*10-1000)/10 : point[1];
+}

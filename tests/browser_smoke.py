@@ -32,10 +32,10 @@ def main():
                 url=f"http://127.0.0.1:{server.server_port}/example-tool/"
                 page.goto(url)
                 page.wait_for_selector("#results:visible")
-                assert page.locator("#low").inner_text()=="46.0%"
+                assert page.locator("#low").inner_text()=="-54.0%"
                 assert page.locator("#rows tr").count()==4
                 page.select_option("#metric","bgp")
-                assert page.locator("#low").inner_text()=="93.4%"
+                assert page.locator("#low").inner_text()=="-6.6%"
                 page.select_option("#event","island")
                 assert page.locator("#rows tr").count()==6
                 page.locator("#rows button").first.click()
@@ -51,14 +51,21 @@ def main():
                 page.select_option("#metric","ping-slash24")
                 assert page.locator("#coverage").inner_text()=="80 / 168"
                 page.locator("#jump-low").click()
+                assert "39 fewer" in page.locator("#answer").inner_text()
+                assert "2.3% lower, or 97.7%" in page.locator("#meaning").inner_text()
+                assert "zero line means 1,669 groups" in page.locator("#axis").inner_text()
+                assert page.locator("#pair strong").all_inner_texts()==["1,669 groups","1,630 groups"]
+                page.locator("details:has(#reading) summary").click()
                 assert "1,630 ÷ 1,669" in page.locator("#reading").inner_text()
                 page.locator("#gaps button").click()
                 assert "0 of 6" in page.locator("#reading").inner_text()
+                assert "No usable reading" in page.locator("#answer").inner_text()
+                assert page.locator("#pair strong").last.inner_text()=="Unavailable"
                 page.select_option("#zone","local")
                 assert "0 of 6" in page.locator("#reading").inner_text()
                 page.reload()
                 page.wait_for_selector("#results:visible")
-                assert "0 of 6" in page.locator("#reading").inner_text()
+                assert "0 of 6" in page.locator("#meaning").inner_text()
                 page.locator("#jump-low").click()
                 page.select_option("#units","blocks")
                 assert "1,630" in page.locator("#low").inner_text()
@@ -66,10 +73,18 @@ def main():
                 assert "103 hours" in page.locator("#gaps button").inner_text()
                 page.select_option("#metric","ping-slash24")
                 page.select_option("#units","percent")
+                assert "100% line" in page.locator("#axis").inner_text()
+                page.locator(".examples a").nth(1).click()
+                page.locator("#answer").wait_for()
+                assert "39 fewer" in page.locator("#answer").inner_text()
+                page.locator(".comparison").scroll_into_view_if_needed()
                 page.screenshot(path=str(screenshots / "desktop.png"))
-                page.set_viewport_size({"width":390,"height":844})
+                page.set_viewport_size({"width":320,"height":844})
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 page.screenshot(path=str(screenshots / "mobile.png"))
+                page.locator("#gap-example").click()
+                page.locator("#answer").wait_for()
+                assert "No usable reading" in page.locator("#answer").inner_text()
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, source data, interactive filters, CSV and mobile layout")

@@ -1,24 +1,56 @@
-import {gaps,coverage,sameHour,asCSV} from './model.mjs?v=coverage';
+import {gaps,coverage,sameHour,asCSV,plotValue} from './model.mjs?v=compare';
 const $=id=>document.getElementById(id);
 const node=(t,s)=>{const n=document.createElement(t);n.textContent=s;return n};
 let edition,archive,c,series,points,activeZone;
 const fmt=ts=>new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:activeZone}).format(ts*1000);
 const svg=(t,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',t);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;return n};
 const num=value=>value.toLocaleString('en-CA',{maximumFractionDigits:4});
-const isPercent=()=>$('units').value==='percent';
-const value=p=>p[isPercent()?1:3];
-const label=p=>p[3]==null?'Unavailable':isPercent()?p[1].toFixed(1)+'%':num(p[3])+' blocks';
-const measure=()=>$('metric').value==='bgp'?'visible':'responsive';
+const mode=()=>$('units').value;
+const isPercent=()=>mode()!=='blocks';
+const value=p=>plotValue(p,mode());
+const signed=v=>(v>0?'+':'')+v.toFixed(1)+'%';
+const label=p=>value(p)==null?'No reading':mode()==='change'?signed(value(p)):isPercent()?p[1].toFixed(1)+'%':num(p[3])+' groups';
+const routing=()=>$('metric').value==='bgp';
+const measure=()=>routing()?'visible in routing data':'replying to tests';
+function compare(p){
+ const typical=series.baseline,now=p[3];
+ $('selected-time').textContent=fmt(p[0])+' · '+c.province;
+ const pair=$('pair');pair.replaceChildren();
+ for(const [name,count] of [['Typical hour the week before',typical],['Selected hour',now]]){
+  const row=node('div',''),track=node('div','');
+  row.append(node('span',name),node('strong',count==null?'Unavailable':num(count)+' groups'));
+  if(count!=null){
+   const bar=node('span','');bar.style.width=(100*count/Math.max(1,typical||0,now||0))+'%';
+   track.append(bar);row.append(track);
+  }
+  pair.append(row);
+ }
+ let answer,meaning;
+ if(now==null){
+  answer='No usable reading for this hour';
+  meaning='The source supplied '+p[2]+' of '+coverage(series).expected+' expected readings. The gap leaves internet conditions unknown. A measured zero would appear on the chart.';
+ }else if(!typical){
+  answer=num(now)+' address groups '+measure();
+  meaning='Too few usable hours or a zero count in the previous week prevents a percentage comparison.';
+ }else{
+  const diff=now-typical,change=Math.abs(p[1]-100);
+  answer=diff===0?'The count matched the previous week’s typical hour':num(Math.abs(diff))+' '+(diff<0?'fewer':'more')+' address '+(Math.abs(diff)===1?'group':'groups')+' '+measure();
+  meaning='The hourly count was '+num(now)+', compared with '+num(typical)+' in a typical hour the week before. ';
+  meaning+=change===0?'That is 100% of the usual count when rounded to one decimal place.':'That is '+change.toFixed(1)+'% '+(diff<0?'lower':'higher')+', or '+p[1].toFixed(1)+'% of the usual count.';
+ }
+ $('cursor').textContent=fmt(p[0])+' · '+label(p)+' · '+answer;
+ $('answer').textContent=answer;$('meaning').textContent=meaning+' These counts cannot tell us how many homes lost internet or electricity.';
+}
 const lowIndex=()=>points.reduce((best,p,i)=>p[3]!=null&&(best<0||p[3]<points[best][3])?i:best,-1);
 function choose(i){$('hour').value=String(i);detail();}
 function chart(selected){
  const width=Math.max(240,$('graph').clientWidth),height=235,left=65,right=width-10,top=15,bottom=194;
- const reference=isPercent()?100:series.baseline;
+ const reference=mode()==='change'?0:isPercent()?100:series.baseline;
  const values=points.map(value).filter(v=>v!=null);
  if(reference!=null)values.push(reference);
  const low=Math.min(...values),high=Math.max(...values);
  const padding=Math.max((high-low)*.13,1);
- const floor=Math.max(0,Math.floor(low-padding)),ceil=Math.ceil(high+padding);
+ const floor=Math.max(mode()==='change'?-100:0,Math.floor(low-padding)),ceil=Math.ceil(high+padding);
  const step=(right-left)/points.length,x=i=>left+(i+.5)*step;
  const y=v=>bottom-(v-floor)/(ceil-floor)*(bottom-top);
  const graph=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':$('axis').textContent+'. Grey bands show unavailable hours. Use Inspect an hour for exact values.'});
@@ -28,7 +60,7 @@ function chart(selected){
   if(span>74)graph.append(svg('text',{x:start+span/2,y:top+22,'text-anchor':'middle',fill:'#283d3c','font-size':12},'No reading'));
  }
  for(const v of [floor,...(reference==null?[(floor+ceil)/2]:[reference]),ceil]){
-  graph.append(svg('line',{x1:left,x2:right,y1:y(v),y2:y(v),stroke:v===reference?'#376553':'#ced6ca','stroke-dasharray':v===reference?'5 4':'none'}),svg('text',{x:left-6,y:y(v)+4,'text-anchor':'end',fill:'#405958','font-size':12},num(v)+(isPercent()?'%':'')));
+  graph.append(svg('line',{x1:left,x2:right,y1:y(v),y2:y(v),stroke:v===reference?'#376553':'#ced6ca','stroke-dasharray':v===reference?'5 4':'none'}),svg('text',{x:left-6,y:y(v)+4,'text-anchor':'end',fill:'#405958','font-size':12},(mode()==='change'&&v>0?'+':'')+num(v)+(isPercent()?'%':'')));
  }
  for(const b of c.bulletins){
   const found=sameHour(points,b.time);
@@ -54,18 +86,19 @@ function chart(selected){
 }
 function detail(){
  const i=+$('hour').value,p=points[i],{expected,required}=coverage(series);
+ compare(p);
  const sampleText=p[2]+' of '+expected+' expected readings present.';
  let note;
  if(p[3]==null)note=sampleText+' At least '+required+' are needed. We cannot tell how many blocks were reachable or visible during this hour.';
  else {
-  note='Hourly median of '+num(p[3])+' '+measure()+' /24 blocks. '+sampleText;
+  note='Hourly median of '+num(p[3])+' address groups '+measure()+'. '+sampleText;
   if(series.baseline){
    const change=p[1]-100;
    note+=' '+num(p[3])+' ÷ '+num(series.baseline)+' × 100 = '+p[1].toFixed(1)+'% (rounded). ';
    note+=change===0?'At the reference level to one decimal place.':Math.abs(change).toFixed(1)+'% '+(change<0?'below':'above')+' the reference.';
   }else note+=' No percentage because the reference week is insufficient.';
  }
- if(c.retrieved && $('metric').value==='ping-slash24' && p[0]===1795676400)note+=' The six ten-minute readings were 1,557, 1,604, 1,625, 1,635, 1,664 and 1,660. The two middle values average to 1,630.';
+ if($('event').value==='nov-2026' && $('metric').value==='ping-slash24' && p[0]===1795676400)note+=' The six ten-minute readings were 1,557, 1,604, 1,625, 1,635, 1,664 and 1,660. The two middle values average to 1,630.';
  $('reading').textContent=fmt(p[0])+' · '+note;
  $('slider').value=i;$('slider').setAttribute('aria-valuetext',fmt(p[0])+' · '+label(p));
  const url=new URL(location.href);
@@ -80,7 +113,7 @@ function coveragePanel(){
  $('gaps').replaceChildren();
  for(const gap of gaps(points)){
   const b=node('button','Inspect gap · '+(gap.end-gap.start+1)+' hours · '+fmt(points[gap.start][0])+' to '+fmt(points[gap.end][0]+3600)+' (end excluded)');
-  b.onclick=()=>{choose(gap.start);$('reading').scrollIntoView({block:'center'});};
+  b.onclick=()=>{choose(gap.start);$('answer').scrollIntoView({block:'center'});};
   $('gaps').append(b,node('p',gap.samples===0?'IODA supplied no numeric readings in this span.':gap.samples+' readings in this span. No hour met the minimum.'));
  }
  if(c.comparisonSources){
@@ -90,18 +123,21 @@ function coveragePanel(){
 function render(reset=false){
  const previous=reset?null:Number(new URL(location.href).searchParams.get('hour'));
  c=edition.cases[$('event').value];series=c.signals[$('metric').value];points=series.points;activeZone=$('zone').value==='utc'?'UTC':c.zone;
- $('units').options[0].disabled=!series.baseline;
+ for(const option of $('units').options)option.disabled=option.value!=='blocks'&&!series.baseline;
  if(!series.baseline)$('units').value='blocks';
  const low=points[lowIndex()];
  $('low').textContent=label(low);
- $('lowtime').textContent=fmt(low[0])+' · lowest among measured hours only.'+(series.baseline?' '+num(low[3])+' ÷ '+num(series.baseline)+' × 100 = '+low[1].toFixed(1)+'% (rounded).':'');
+ $('lowtime').textContent=fmt(low[0])+' · '+num(low[3])+' groups '+measure()+'. Only measured hours are included.';
  $('ref').textContent=series.baseline?num(series.baseline):'Unavailable';
- $('base').textContent=(series.baseline?'Median '+measure()+' /24 blocks. ':'A reference needs 84 usable hours and a positive median. ')+series.baselineHours+' of 168 hours usable in the preceding week, starting '+fmt(points[0][0]-604800)+'.';
- $('title').textContent=c.name+' · '+c.province+' · '+c.start+' through '+new Date(Date.parse(c.end)-86400000).toISOString().slice(0,10);
+ $('base').textContent=(series.baseline?'Median number of address groups '+measure()+'. ':'A reference needs 84 usable hours and a positive median. ')+series.baselineHours+' of 168 hours usable in the preceding week, starting '+fmt(points[0][0]-604800)+'.';
+ $('title').textContent=c.name+' · '+c.province;
+ const dates=new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+ $('period').textContent=dates.formatRange(new Date(c.start),new Date(Date.parse(c.end)-86400000));
  $('context').textContent=c.context;
- $('measure').textContent=$('metric').value==='bgp'?'Routing visibility (BGP) counts address blocks visible to internet routing collectors. A route can remain visible even when people at home cannot connect.':'Active probing means IODA sends small test messages called pings to selected internet addresses. Replies help it estimate how many groups of addresses are reachable. Each group, called an IPv4 /24 block, contains 256 addresses. Some networks filter pings.';
- $('scale').textContent=series.baseline?'100% is the middle hourly count in the preceding week. 90% means the signal was 10% lower. Values can exceed 100%. These percentages cannot tell you how many homes had internet or electricity.':'The reference week has too little usable evidence for percentages. The chart shows measured block counts instead.';
- $('axis').textContent=(isPercent()?'Percent of reference · 100% = '+num(series.baseline):'Hourly median')+' '+measure()+' /24 blocks';
+ $('measure').textContent=routing()?'Routing monitors watch which groups of internet addresses have a published path to them. This is called BGP visibility. A path can still be advertised when devices cannot connect.':'Georgia Tech’s IODA sends small test messages (pings) to internet addresses across the province. This is called active probing. It counts groups of addresses that reply. Each group covers 256 possible addresses. Some networks ignore pings.';
+ $('scale').textContent='The bars compare hourly counts. “Typical” means the middle value (median) across usable hours in the seven days before this chart begins.';
+ const base=series.baseline?num(series.baseline)+' groups':'no usable comparison';
+ $('axis').textContent=mode()==='change'?'Above or below a typical hour. The dashed zero line means '+base+'.':mode()==='percent'?'Share of the typical count. The dashed 100% line means '+base+'. Values can exceed 100%.':'Number of address groups '+measure()+'.'+(series.baseline?' The dashed line marks '+base+'.':'');
  $('hour').replaceChildren(...points.map((p,i)=>new Option(fmt(p[0])+' · '+label(p),i)));
  const index=points.findIndex(p=>p[0]===previous);
  $('hour').value=String(index<0?lowIndex():index);
@@ -113,7 +149,7 @@ function render(reset=false){
  $('rows').replaceChildren(...c.bulletins.map(b=>{
   const tr=node('tr',''),time=node('td',''),a=node('a',b.time?fmt(Date.parse(b.time)/1000):b.date+' · morning local time');a.href=b.url;time.append(a);
   const overlap=sameHour(points,b.time),measure=node('td','');
-  if(overlap&&overlap[1]!==null){const btn=node('button',overlap[1].toFixed(1)+'%');btn.onclick=()=>{$('hour').value=points.indexOf(overlap);detail();$('reading').scrollIntoView({block:'center'})};measure.append(btn)}
+  if(overlap&&overlap[1]!==null){const btn=node('button',overlap[1].toFixed(1)+'%');btn.setAttribute('aria-label',btn.textContent+' of the usual count. Inspect this hour');btn.onclick=()=>{$('hour').value=points.indexOf(overlap);detail();$('answer').scrollIntoView({block:'center'})};measure.append(btn)}
   else measure.textContent=b.time?'Unavailable':'Exact time unavailable';
   tr.append(time,node('td',b.qualifier+' '+b.value.toLocaleString('en-CA')+' · '+b.metric.toLowerCase()),node('td',b.scope),measure);return tr
  }));

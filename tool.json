@@ -1,6 +1,6 @@
 {
   "title": "Grid Dark",
-  "description": "Compare storm power updates with internet measurements in Nova Scotia and BC. Inspect hourly counts, changes from the previous week and gaps in coverage.",
+  "description": "See how internet measurements changed during storms in Nova Scotia and BC. Compare each hour with a typical hour the week before and inspect utility reports.",
   "category": "liminal-tools",
   "icon": "activity",
   "tags": [
