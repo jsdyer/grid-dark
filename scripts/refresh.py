@@ -1,4 +1,4 @@
-"""Calculate provincial hourly IODA medians for storm comparisons and the recent week."""
+"""Calculate regional hourly IODA medians for storm comparisons and the recent week."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date,datetime,timedelta,timezone
 import json, math
@@ -26,7 +26,8 @@ def summarize(series,start,end,baseline_start,allow_sparse_reference=False):
     for index,value in enumerate(series['values']):
         ts=series['from']+step*index
         if isinstance(value,(int,float)) and not isinstance(value,bool) and math.isfinite(value):
-            hourly.setdefault(ts-ts%3600,[]).append(value)
+            # Align to local midnight, including Newfoundland’s half-hour offset.
+            hourly.setdefault(ts-(ts-start)%3600,[]).append(value)
     # A partial hour requires at least half its expected samples.
     required=math.ceil(1800/step)
     valid={t:median(v) for t,v in hourly.items() if len(v)>=required}
@@ -47,6 +48,8 @@ def calculate(case,metric,rolling=False):
     response=retrieve(url)
     series=[s for group in response['data'] for s in group if s['entityCode']==case['region'] and s['datasource']==metric]
     if len(series)!=1:raise ValueError('Unexpected IODA series count '+str(len(series)))
+    if series[0].get('entityFqid')!='geo.provider.NA.CA.'+case['region']:
+        raise ValueError('Unexpected geography for '+case['province'])
     return {**summarize(series[0],start,end,before,allow_sparse_reference=rolling),'source':url}
 def archive_days(cases,captured,target):
     """Keep each complete local day's first validated summary for later comparison."""
@@ -73,18 +76,20 @@ def archive_days(cases,captured,target):
 def main():
     all_cases=json.loads((ROOT/'sources/bulletins.json').read_text())
     now=datetime.now(timezone.utc)
-    for key,base in list(all_cases.items()):
+    regions=json.loads((ROOT/'sources/regions.json').read_text())
+    storms=len(all_cases)
+    for key,base in regions.items():
         today=now.astimezone(ZoneInfo(base['zone'])).date()
         all_cases['recent-'+key]={**base,'name':'Recent week','start':(today-timedelta(days=8)).isoformat(),
             'end':(today-timedelta(days=1)).isoformat(),'bulletins':[],
-            'context':'This rolling view shows the most recent seven complete local dates with a one-day reporting allowance. Current electricity reports are available from the utility.'}
+            'context':'This rolling view shows the most recent seven complete local dates with a one-day reporting allowance. Check the linked electricity provider or system operator for its own coverage. More than one utility may serve the region.'}
     jobs=[(k,m) for k in all_cases for m in ['ping-slash24','bgp']]
     def task(pair):
         key,metric=pair
         return key,metric,calculate(all_cases[key],metric,rolling=key.startswith("recent-"))
     with ThreadPoolExecutor(4) as pool:
         for k,m,series in pool.map(task,jobs):all_cases[k].setdefault('signals',{})[m]=series
-    payload={'powerReviewed':'2026-11-19','retrieved':now.date().isoformat(),'bulletins':sum(len(v['bulletins']) for v in all_cases.values()),'cases':all_cases}
+    payload={'retrieved':now.date().isoformat(),'bulletins':sum(len(v['bulletins']) for v in all_cases.values()),'cases':all_cases}
     days_file=ROOT/'web'/'daily.json'
     days=archive_days(all_cases,payload['retrieved'],days_file)
     days_file.with_suffix('.tmp').write_text(json.dumps(days,separators=(',',':'))+'\n')
@@ -92,6 +97,6 @@ def main():
     target=ROOT/'web'/'events.json'
     target.with_suffix('.tmp').write_text(json.dumps(payload,separators=(',',':'))+'\n')
     target.with_suffix('.tmp').replace(target)
-    (ROOT/'web'/'status.json').write_text(json.dumps({'retrieved':payload['retrieved'],'bulletins':payload['bulletins'],'cases':2})+'\n')
+    (ROOT/'web'/'status.json').write_text(json.dumps({'retrieved':payload['retrieved'],'bulletins':payload['bulletins'],'cases':storms,'regions':len(regions)})+'\n')
     for k,c in all_cases.items():print(k,{m:min((p[1] for p in s['points'] if p[1] is not None),default='counts only') for m,s in c['signals'].items()})
 if __name__=='__main__':main()

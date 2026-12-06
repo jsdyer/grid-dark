@@ -46,7 +46,7 @@ def main():
                 assert "230,000 customers restored" in page.inner_text("#nearby")
                 page.screenshot(path=str(screenshots / "fiona.png"))
                 page.click("#jump-report")
-                assert "reported during this hour" in page.inner_text("#power-heading")
+                assert "count for this hour" in page.inner_text("#power-heading")
                 assert "79.4% of typical" in page.inner_text("#signals")
                 assert page.is_hidden("#jump-report")
                 page.click("#later")
@@ -113,6 +113,34 @@ def main():
                 assert "No usable reading" in page.locator("#answer").inner_text()
                 assert "No reading" in page.inner_text("#signals")
                 assert page.is_hidden("#takeaway")
+                page.goto(url+"?event=ice-qc&hour=1680786000")
+                page.wait_for_selector("#peer a")
+                assert "Québec · -13.3%" in page.inner_text("#peer")
+                assert "Ontario · -0.8%" in page.inner_text("#peer")
+                assert page.locator("#rows button").count()==1
+                page.click("#peer a")
+                page.wait_for_selector("#rows button")
+                assert "event=ice-on" in page.url and "hour=1680786000" in page.url
+                assert page.locator("#rows button").count()==4
+                page.select_option("#event","fiona-pei")
+                assert "daybreak" in page.inner_text("#nearby")
+                assert page.is_hidden("#jump-report")
+                assert page.locator("#rows button").count()==0
+                page.goto(url+"#canada")
+                page.wait_for_selector("#regions a")
+                assert page.locator("#regions a").count()==13
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                page.screenshot(path=str(screenshots / "canada.png"))
+                page.locator('#regions a[href*="event=recent-nl"]').click()
+                page.wait_for_selector("#results:visible")
+                assert "Newfoundland and Labrador" in page.inner_text("#title")
+                assert page.is_hidden("#peer")
+                page.select_option("#metric","bgp")
+                page.click('.starts a[href="#canada"]')
+                assert "Published routes" in page.inner_text("#week")
+                assert "metric=bgp" in page.locator("#regions a").first.get_attribute("href")
+                page.select_option("#event","recent-nu")
+                assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, source data, interactive filters, CSV and mobile layout")

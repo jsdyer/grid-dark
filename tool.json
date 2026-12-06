@@ -1,6 +1,6 @@
 {
   "title": "Grid Dark",
-  "description": "See how internet measurements changed during storms in Nova Scotia and BC. Compare each hour with a typical hour the week before and inspect utility reports.",
+  "description": "Compare recent internet readings across all 13 provinces and territories. Follow Fiona and the April ice storm in two provinces at the same hour, or explore the Vancouver Island windstorm.",
   "category": "liminal-tools",
   "icon": "activity",
   "tags": [
@@ -12,7 +12,17 @@
     "Nova Scotia",
     "active probing",
     "BGP",
-    "missing measurements"
+    "missing measurements",
+    "ice storm",
+    "Québec",
+    "Ontario",
+    "Prince Edward Island",
+    "Nunavut",
+    "Yukon",
+    "Northwest Territories",
+    "power outages",
+    "Hydro Ottawa",
+    "Hurricane Fiona"
   ],
   "id": "grid-dark",
   "url": "/grid-dark/",
@@ -21,7 +31,7 @@
   "source": "https://github.com/jsdyer/grid-dark",
   "data_info": {
     "mode": "snapshot",
-    "detail": "Utility bulletins supply dated customer counts. Georgia Tech IODA measurements show how the provincial internet signal compared with its preceding week.",
+    "detail": "Georgia Tech IODA supplies regional internet measurements. Five historical views include dated electricity counts. The recent week covers all ten provinces and three territories with internet readings only.",
     "cadence": "Daily",
     "probes": [
       {
@@ -34,7 +44,7 @@
           "path": [
             "bulletins"
           ],
-          "unit": "utility bulletins"
+          "unit": "utility updates"
         }
       }
     ]

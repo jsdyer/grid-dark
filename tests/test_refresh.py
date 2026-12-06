@@ -22,3 +22,9 @@ class Coverage(unittest.TestCase):
         s=summarize(self.sample(84),604800,612000,0)
         self.assertEqual(s['baseline'],20)
         self.assertEqual(s['points'][0][1],0)
+
+    def test_st_johns_hours_begin_halfway_through_a_utc_hour(self):
+        series=dict(step=600,nativeStep=600,values=[9]*3+[20]*6*168+[30]*6+[40]*6,**{'from':0})
+        s=summarize(series,606600,613800,1800)
+        self.assertEqual(s['baselineHours'],168)
+        self.assertEqual(s['points'],[[606600,150,6,30],[610200,200,6,40]])

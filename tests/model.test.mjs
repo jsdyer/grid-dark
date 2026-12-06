@@ -28,3 +28,38 @@ test('typical, missing, zero and above-typical readings stay distinct on all sca
  }
  assert.equal(plotValue([0,null,0,null],'blocks'),null);
 });
+
+test('paired storm charts refer to the same instants and keep distinct references',()=>{
+ for(const [key,storm] of Object.entries(c)){
+  if(!storm.peer)continue;
+  const other=c[storm.peer];
+  assert.equal(other.peer,key);
+  for(const metric of ['ping-slash24','bgp']){
+   assert.deepEqual(storm.signals[metric].points.map(p=>p[0]),other.signals[metric].points.map(p=>p[0]));
+  }
+ }
+ assert.equal(sameHour(c['ice-qc'].signals['ping-slash24'].points,c['ice-qc'].bulletins[0].time),null);
+ assert.equal(sameHour(c['ice-on'].signals['ping-slash24'].points,c['ice-on'].bulletins[2].time)[0],Date.parse('2023-04-07T20:00Z')/1000);
+ assert.equal(sameHour([[1800],[5400]],'1970-01-01T01:29Z')[0],1800);
+});
+
+test('one recent view for each Canadian jurisdiction, including the two older bookmarks',()=>{
+ const regions=JSON.parse(readFileSync('sources/regions.json'));
+ assert.equal(new Set(Object.values(regions).map(r=>r.region)).size,13);
+ assert.equal(regions.fiona.province,'Nova Scotia');
+ assert.equal(regions.island.province,'British Columbia');
+ for(const [key,r] of Object.entries(regions)){
+  const view=c['recent-'+key];assert.equal(view.region,r.region);
+  assert.equal(view.utilityUrl,r.utilityUrl);
+  assert.deepEqual(view.bulletins,[]);
+  for(const signal of Object.values(view.signals)){
+   assert.match(signal.source,new RegExp('/region/'+r.region+'[?]'));
+   assert.ok(coverage(signal).usable>0);
+   const time=new Intl.DateTimeFormat('en-GB',{timeZone:view.zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+   assert.equal(time.format(signal.points[0][0]*1000),'00:00');
+  }
+ }
+ const status=JSON.parse(readFileSync('web/status.json'));
+ assert.equal(status.regions,13);assert.equal(status.cases,5);
+ assert.equal(status.bulletins,Object.values(c).flatMap(v=>v.bulletins).length);
+});

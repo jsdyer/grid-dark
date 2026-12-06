@@ -1,0 +1,95 @@
+{
+  "ab": {
+    "province": "Alberta",
+    "region": "575",
+    "zone": "America/Edmonton",
+    "utility": "Alberta Electric System Operator",
+    "utilityUrl": "https://www.aeso.ca/"
+  },
+  "island": {
+    "province": "British Columbia",
+    "region": "576",
+    "zone": "Etc/GMT+7",
+    "utility": "BC Hydro",
+    "utilityUrl": "https://www.bchydro.com/power-outages/app/outage-map.html",
+    "clock": "Vancouver (UTC−7)"
+  },
+  "mb": {
+    "province": "Manitoba",
+    "region": "573",
+    "zone": "Etc/GMT+5",
+    "utility": "Manitoba Hydro",
+    "utilityUrl": "https://www.hydro.mb.ca/outages/",
+    "clock": "Winnipeg (UTC−5)"
+  },
+  "nb": {
+    "province": "New Brunswick",
+    "region": "582",
+    "zone": "America/Moncton",
+    "utility": "NB Power",
+    "utilityUrl": "https://www.nbpower.com/Open/Outages.aspx"
+  },
+  "nl": {
+    "province": "Newfoundland and Labrador",
+    "region": "584",
+    "zone": "America/St_Johns",
+    "utility": "Newfoundland Power",
+    "utilityUrl": "https://www.newfoundlandpower.com/Outages/Outage-Centre"
+  },
+  "nt": {
+    "province": "Northwest Territories",
+    "region": "578",
+    "zone": "America/Yellowknife",
+    "utility": "Northwest Territories Power Corporation",
+    "utilityUrl": "https://www.ntpc.com/"
+  },
+  "fiona": {
+    "province": "Nova Scotia",
+    "region": "583",
+    "zone": "America/Halifax",
+    "utility": "Nova Scotia Power",
+    "utilityUrl": "https://outagemap.nspower.ca/"
+  },
+  "nu": {
+    "province": "Nunavut",
+    "region": "577",
+    "zone": "America/Iqaluit",
+    "utility": "Qulliq Energy Corporation",
+    "utilityUrl": "https://www.qec.nu.ca/"
+  },
+  "on": {
+    "province": "Ontario",
+    "region": "580",
+    "zone": "America/Toronto",
+    "utility": "Hydro One",
+    "utilityUrl": "https://www.hydroone.com/poweroutagesandsafety_/Pages/storm-centre.aspx"
+  },
+  "pei": {
+    "province": "Prince Edward Island",
+    "region": "585",
+    "zone": "America/Halifax",
+    "utility": "Maritime Electric",
+    "utilityUrl": "https://www.maritimeelectric.com/"
+  },
+  "qc": {
+    "province": "Québec",
+    "region": "581",
+    "zone": "America/Toronto",
+    "utility": "Hydro-Québec",
+    "utilityUrl": "https://poweroutages.hydroquebec.com/poweroutages/"
+  },
+  "sk": {
+    "province": "Saskatchewan",
+    "region": "574",
+    "zone": "America/Regina",
+    "utility": "SaskPower",
+    "utilityUrl": "https://www.saskpower.com/outages"
+  },
+  "yt": {
+    "province": "Yukon",
+    "region": "579",
+    "zone": "America/Whitehorse",
+    "utility": "Yukon Energy",
+    "utilityUrl": "https://yukonenergy.ca/"
+  }
+}

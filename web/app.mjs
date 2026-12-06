@@ -1,4 +1,4 @@
-import {gaps,coverage,sameHour,asCSV,plotValue} from './model.mjs?v=storm2';
+import {gaps,coverage,sameHour,asCSV,plotValue} from './model.mjs?v=canada1';
 const $=id=>document.getElementById(id);
 const node=(t,s)=>{const n=document.createElement(t);n.textContent=s;return n};
 let edition,archive,c,series,points,activeZone;
@@ -37,23 +37,74 @@ function electricity(p){
  const nearest=timed[0];
  if(!nearest){
   $('power-heading').textContent='No timed electricity reports in this view';
-  box.textContent='The internet readings alone cannot establish whether power was out. Choose a historical storm to compare the two records.';
+  if(c.bulletins.length){
+   box.textContent=c.context+' See the dated report below. No hour was assigned.';
+   return;
+  }
+  box.textContent='This view has internet measurements only. Choose a historical storm to compare electricity reports.';
   return;
  }
  const {b,q}=nearest,delta=(q[0]-p[0])/3600;
- $('power-heading').textContent=delta?'No timed electricity report matches this hour':c.utility+' reported during this hour';
+ $('power-heading').textContent=delta?'No timed electricity report matches this hour':c.utility+' count for this hour';
  const link=node('a',fmt(Date.parse(b.time)/1000));link.href=b.url;
- box.replaceChildren(delta?'Nearest timed update from '+c.utility+' ('+Math.abs(delta)+(Math.abs(delta)===1?' hour ':' hours ')+(delta>0?'later':'earlier')+'), ':'',link,' — '+b.qualifier+' '+num(b.value)+' '+b.metric.toLowerCase()+' ('+b.scope+').');
+ box.replaceChildren(delta?'Nearest timed count from '+c.utility+' ('+Math.abs(delta)+(Math.abs(delta)===1?' hour ':' hours ')+(delta>0?'later':'earlier')+'), ':'',link,' — '+b.qualifier+' '+num(b.value)+' '+b.metric.toLowerCase()+' ('+b.scope+').');
  if(delta){
   if(q[1]!=null)box.append(' At that update, '+(routing()?'published route coverage was ':'the number of blocks with replies was ')+q[1].toFixed(1)+'% of typical.');
   jump.hidden=false;jump.textContent='See the internet reading at that update';
   jump.onclick=()=>{choose(points.indexOf(q));$('title').focus()};
  }
 }
+function viewLink(key,stamp){
+ const url=new URL(location.href);
+ url.hash='title';
+ for(const id of ['metric','units','zone'])url.searchParams.set(id,$(id).value);
+ url.searchParams.set('event',key);url.searchParams.set('hour',stamp);
+ return url;
+}
+function sameStorm(p){
+ const peer=edition.cases[c.peer],box=$('peer');
+ box.hidden=!peer;
+ if(!peer)return;
+ const q=peer.signals[$('metric').value].points.find(row=>row[0]===p[0]);
+ const other=node('a','Inspect '+peer.province+' at this hour →');
+ other.href=viewLink(c.peer,p[0]);
+ box.replaceChildren(node('strong','Same storm, same hour · '+fmt(p[0])),node('p',c.province+' · '+label(p)+'   /   '+peer.province+' · '+label(q)+'. '+(isPercent()?'Each percentage uses the region’s own typical hour.':'The regions have different numbers of address blocks.')),other);
+}
+function national(){
+ const metric=$('metric').value;
+ const recent=Object.entries(edition.cases).filter(([key])=>key.startsWith('recent-'));
+ if(!recent.length)return;
+ const period=r=>r.start+' through '+new Date(Date.parse(r.end)-86400000).toISOString().slice(0,10);
+ const common=recent.every(([,r])=>r.start===recent[0][1].start);
+ $('week').textContent=(routing()?'Published routes':'Replies to internet tests')+' · '+(common?period(recent[0][1]):'Seven days')+' on each regional clock. Choose a place to inspect its lowest measured hour. Change the internet measurement above to compare the other signal.';
+ const values=recent.flatMap(([,r])=>r.signals[metric].points.map(q=>q[1]).filter(v=>v!=null));
+ const floor=Math.min(99,...values),ceil=Math.max(101,...values);
+ const y=v=>4+40*(ceil-v)/(ceil-floor);
+ $('regions').replaceChildren(...recent.map(([key,r])=>{
+  const s=r.signals[metric],low=s.points.reduce((best,q)=>q[3]!=null&&(!best||q[3]<best[3])?q:best,null);
+  const card=node('a','');card.href=viewLink(key,low[0]);
+  const plot=svg('svg',{viewBox:'0 0 220 48','aria-hidden':true,preserveAspectRatio:'none'});
+  plot.append(svg('line',{x1:0,x2:220,y1:y(100),y2:y(100),stroke:'#748579','stroke-dasharray':'4 3'}));
+  let path='',line=false;
+  s.points.forEach((q,i)=>{
+   if(q[1]==null){line=false;return}
+   const x=2+216*i/(s.points.length-1);
+   path+=(line?'L':'M')+x+' '+y(q[1])+' ';
+   if(!line && s.points[i+1]?.[1]==null)plot.append(svg('circle',{cx:x,cy:y(q[1]),r:1.5,fill:'#176e68'}));
+   line=true;
+  });
+  plot.append(svg('path',{d:path,stroke:'#176e68','stroke-width':1.7,fill:'none'}));
+  const change=low[1]==null?'No reference':signed(Math.round(low[1]*10-1000)/10);
+  const when=new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:r.zone,timeZoneName:'short'}).format(low[0]*1000);
+  card.append(node('strong',r.province),node('b',change),plot,node('small','Low on '+when),node('small',num(low[3])+' blocks · typical '+(s.baseline==null?'unavailable':num(s.baseline))),node('small',coverage(s).usable+' of '+s.points.length+' hours measured →'));
+  if(!common)card.append(node('small',period(r)));
+  return card;
+ }));
+}
 function compare(p){
  const typical=series.baseline,now=p[3];
  $('selected-time').textContent=fmt(p[0])+' · '+c.province;
- signalBars(p);electricity(p);
+ signalBars(p);electricity(p);sameStorm(p);
  $('later').disabled=!points.some(q=>q[0]===p[0]+86400);
  const pair=$('pair');pair.replaceChildren();
  for(const [name,count] of [['Typical hour the week before',typical],['Selected hour',now]]){
@@ -94,6 +145,7 @@ function compare(p){
    'Networks published directions covering '+num(routes)+'% of the usual amount of address space.';
  }
  takeaway.hidden=!takeaway.textContent;
+ if(typical&&typical<100)meaning+=' This is a small count. One block alone changes this comparison by about '+(100/typical).toFixed(1)+' percentage points.';
  $('difference').textContent=now==null||!typical?'':now===typical?'The counts matched.':num(Math.abs(now-typical))+' '+(now<typical?'fewer':'more')+' address '+(Math.abs(now-typical)===1?'block':'blocks')+' '+measure()+' than usual, comparing medians.';
  $('cursor').textContent=fmt(p[0])+' · '+label(p)+' · '+answer+'. '+$('power-heading').textContent+'.';
  $('answer').textContent=answer;$('meaning').textContent=meaning;
@@ -189,12 +241,12 @@ function render(reset=false){
  $('base').textContent=(series.baseline?'Median number of address blocks '+measure()+'. ':'A reference needs 84 usable hours and a positive median. ')+series.baselineHours+' of 168 hours usable in the preceding week, starting '+fmt(points[0][0]-604800)+'.';
  $('title').textContent=c.name+' · '+c.province;
  const dates=new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
- $('period').textContent=dates.formatRange(new Date(c.start),new Date(Date.parse(c.end)-86400000));
+ $('period').textContent=dates.formatRange(new Date(c.start),new Date(Date.parse(c.end)-86400000))+' · Dates follow '+(c.clock||c.zone.split('/').at(-1).replaceAll('_',' '))+' time. Some regions span multiple time zones.';
  $('context').textContent=c.context;
  $('trend').textContent=routing()?'How did published routes change?':'When did replies drop or recover?';
  $('report-label').textContent=routing()?'Published routes':'Blocks with replies';
  $('rows').closest('table').hidden=!c.bulletins.length;
- $('measure').textContent=routing()?'Routing monitors watch which blocks of internet addresses have a published path to them. This is called BGP visibility. A path can still be advertised when devices cannot connect.':'Georgia Tech’s IODA sends small test messages (pings) to internet addresses across the province. This is called active probing. It counts address blocks where tests detect replies. Some networks ignore pings.';
+ $('measure').textContent=routing()?'Routing monitors watch which blocks of internet addresses have a published path to them. This is called BGP visibility. A path can still be advertised when devices cannot connect.':'Georgia Tech’s IODA sends small test messages (pings) to internet addresses across the region. This is called active probing. It counts address blocks where tests detect replies. Some networks ignore pings.';
  $('scale').textContent='Both bars start at zero. A block covers 256 possible addresses. Counts can have decimals because the middle two readings are averaged when there is an even number. “Typical” means the middle value (median) across usable hours in the seven days before this chart begins.';
  const base=series.baseline?num(series.baseline)+' blocks':'no usable comparison';
  $('axis').textContent=mode()==='change'?'Above or below a typical hour. The dashed zero line means '+base+'.':mode()==='percent'?'Share of the typical count. The dashed 100% line means '+base+'. Values can exceed 100%.':'Number of address blocks '+measure()+'.'+(series.baseline?' The dashed line marks '+base+'.':'');
@@ -204,20 +256,21 @@ function render(reset=false){
  $('slider').max=points.length-1;
  coveragePanel();
  $('ioda').href='https://ioda.inetintel.cc.gatech.edu/region/'+c.region+'?from='+points[0][0]+'&until='+(points.at(-1)[0]+3600);
- $('api').href=series.source;$('utility').textContent=c.utility+' current outage map ↗';$('utility').href=c.utilityUrl;
- $('power').textContent=c.bulletins.length?c.powerScope+'. Select an internet reading to inspect the corresponding hour.':'This recent internet window has no matched utility bulletins. Use the utility’s outage map for current reports.';
+ $('api').href=series.source;$('utility').textContent=c.utility+' electricity information ↗';$('utility').href=c.utilityUrl;
+ $('power').textContent=c.bulletins.length?c.powerScope+'. Select an internet reading to inspect the corresponding hour.':'This internet window has no matched utility bulletins. The link below covers one electricity organization in the region.';
  $('rows').replaceChildren(...c.bulletins.map(b=>{
-  const tr=node('tr',''),time=node('td',''),a=node('a',b.time?fmt(Date.parse(b.time)/1000):b.date+' · morning local time');a.href=b.url;time.append(a);
+  const tr=node('tr',''),time=node('td',''),a=node('a',b.time?fmt(Date.parse(b.time)/1000):b.date+' · '+(b.period||'time unspecified')+' (local)');a.href=b.url;time.append(a);
   const overlap=sameHour(points,b.time),measure=node('td','');
   if(overlap&&overlap[1]!==null){const btn=node('button',overlap[1].toFixed(1)+'%');btn.setAttribute('aria-label',btn.textContent+' of the usual count. Inspect this hour');btn.onclick=()=>{$('hour').value=points.indexOf(overlap);detail();$('answer').scrollIntoView({block:'center'})};measure.append(btn)}
   else measure.textContent=b.time?'Unavailable':'Exact time unavailable';
   tr.append(time,node('td',b.qualifier+' '+b.value.toLocaleString('en-CA')+' · '+b.metric.toLowerCase()),node('td',b.scope),measure);return tr
  }));
  $('method').textContent='Each plotted hour is the median of the available '+series.nativeMinutes+'-minute observations from Georgia Tech IODA. At least half must be present. The percentage divides that hour by the median of the usable hours in the preceding 168 hours and multiplies by 100. Hours with too few readings are excluded from both calculations. The reference stays fixed for this chart.';
- $('sources').textContent='Internet measurements retrieved '+(c.retrieved||edition.retrieved)+'. Historical electricity reports were reviewed '+edition.powerReviewed+'. Hourly index and comparisons calculated by CoolCode.';
+ $('sources').textContent='Internet measurements retrieved '+(c.retrieved||edition.retrieved)+'. '+(c.bulletins.length?'Electricity sources reviewed '+c.powerReviewed+'. ':'')+'Hourly index and comparisons calculated by CoolCode.';
  const days=Object.entries(archive[c.region]??{}).sort((a,b)=>b[0].localeCompare(a[0]));
  $('dailySummary').textContent=days.length+' complete dates in '+c.province;
  $('archiveRows').replaceChildren(...days.map(([day,entry])=>{const s=entry.signals[$('metric').value],tr=node('tr','');tr.append(...[day,s.minimum+'%',s.median+'%',s.hours,entry.baselineStart].map(v=>node('td',v)));return tr}));
+ national();
  $('results').hidden=false;$('status').hidden=true;
  detail();
 }
@@ -231,15 +284,26 @@ $('download').addEventListener('click',()=>{
  const rows=[['hour_utc','province','signal','percent_of_previous_week','valid_readings','reference_median_blocks','same_hour_utility_update','hourly_median_blocks','expected_readings','reference_usable_hours','source_url'],...points.map(p=>[new Date(p[0]*1000).toISOString(),c.province,$('metric').value,p[1],p[2],series.baseline,c.bulletins.filter(b=>sameHour(points,b.time)===p).map(b=>b.qualifier+' '+b.value+' '+b.metric+' · '+b.scope).join(' | '),p[3],coverage(series).expected,series.baselineHours,series.source])];
  const url=URL.createObjectURL(new Blob([asCSV(rows)],{type:'text/csv'})),a=node('a','');a.href=url;a.download='grid-dark-'+$('event').value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
-async function start(){const res=await fetch('./events.json?v=medians');if(!res.ok)throw Error('Data unavailable');edition=await res.json();const daily=await fetch('./daily.json');if(!daily.ok)throw Error('Daily archive unavailable');archive=await daily.json();
+async function start(){const res=await fetch('./events.json?v=canada1');if(!res.ok)throw Error('Data unavailable');edition=await res.json();const daily=await fetch('./daily.json');if(!daily.ok)throw Error('Daily archive unavailable');archive=await daily.json();
  try {
   const saved=await fetch('./nov-2026.json');
   if(saved.ok)edition.cases['nov-2026']=await saved.json();
  }catch{/* The rolling and storm records still work without the saved example. */}
- for(const [k,v] of Object.entries(edition.cases))$('event').add(new Option(v.name+' · '+v.province,k));
+ for(const [name,include] of [['Historical storms',(k,v)=>v.bulletins.length],['Recent week by region',k=>k.startsWith('recent-')],['Saved example',k=>k==='nov-2026']]){
+  const group=node('optgroup','');group.label=name;
+  for(const [k,v] of Object.entries(edition.cases))if(include(k,v))group.append(new Option(k.startsWith('recent-')?v.province+' · recent week':v.name+' · '+v.province+(v.bulletins.length?' · '+v.start.slice(0,4):''),k));
+  if(group.children.length)$('event').append(group);
+ }
  const query=new URLSearchParams(location.search);
  if(query.get('event')==='nov-2026'&&!edition.cases['nov-2026'])throw Error('Saved example unavailable');
  for(const id of ['event','metric','zone','units']){const input=$(id),v=query.get(id);if([...input.options].some(o=>o.value===v))input.value=v;input.addEventListener('change',()=>render(id==='event'))}
  render();
+ const showAnchor=()=>{
+  if(location.hash==='#canada')$('canada').open=true;
+  if(['#canada','#title'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
+ };
+ window.addEventListener('hashchange',showAnchor);
+ document.querySelector('.starts a').addEventListener('click',()=>$('canada').open=true);
+ showAnchor();
 }
 start().catch(()=>{$('status').hidden=false;$('status').textContent='This edition could not be read. Reload the page to try again.'});

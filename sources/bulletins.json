@@ -1,26 +1,220 @@
 {
   "fiona": {
-    "name":"Hurricane Fiona", "province":"Nova Scotia", "region":"583", "zone":"America/Halifax", "start":"2022-09-24", "end":"2022-10-03",
-    "powerScope":"Nova Scotia Power service territory", "utility":"Nova Scotia Power", "utilityUrl":"https://outagemap.nspower.ca/",
-    "bulletins":[
-      {"time":"2022-09-26T12:00:00-03:00","scope":"Province","metric":"Customers restored","value":230000,"qualifier":"More than","url":"https://www.nspower.ca/about-us/press-releases/2022/09/26/ns-power-hurricane-fiona-update"},
-      {"time":"2022-09-27T12:00:00-03:00","scope":"Province","metric":"Customers restored","value":280000,"qualifier":"More than","url":"https://www.nspower.ca/about-us/press-releases/2022/09/27/ns-power-hurricane-fiona-update-historic-storm-response-effort"},
-      {"time":"2022-09-29T10:00:00-03:00","scope":"Province","metric":"Customers restored","value":335000,"qualifier":"More than","url":"https://www.nspower.ca/about-us/press-releases/2022/09/29/ns-power-hurricane-fiona-update"},
-      {"date":"2022-10-02","scope":"Province","metric":"Customers restored","value":385000,"qualifier":"More than","url":"https://www.nspower.ca/about-us/press-releases/2022/10/02/ns-power-hurricane-fiona-update"}
+    "name": "Hurricane Fiona",
+    "province": "Nova Scotia",
+    "region": "583",
+    "zone": "America/Halifax",
+    "start": "2022-09-24",
+    "end": "2022-10-03",
+    "powerScope": "Nova Scotia Power service territory",
+    "utility": "Nova Scotia Power",
+    "utilityUrl": "https://outagemap.nspower.ca/",
+    "bulletins": [
+      {
+        "time": "2022-09-26T12:00:00-03:00",
+        "scope": "Province",
+        "metric": "Customers restored",
+        "value": 230000,
+        "qualifier": "More than",
+        "url": "https://www.nspower.ca/about-us/press-releases/2022/09/26/ns-power-hurricane-fiona-update"
+      },
+      {
+        "time": "2022-09-27T12:00:00-03:00",
+        "scope": "Province",
+        "metric": "Customers restored",
+        "value": 280000,
+        "qualifier": "More than",
+        "url": "https://www.nspower.ca/about-us/press-releases/2022/09/27/ns-power-hurricane-fiona-update-historic-storm-response-effort"
+      },
+      {
+        "time": "2022-09-29T10:00:00-03:00",
+        "scope": "Province",
+        "metric": "Customers restored",
+        "value": 335000,
+        "qualifier": "More than",
+        "url": "https://www.nspower.ca/about-us/press-releases/2022/09/29/ns-power-hurricane-fiona-update"
+      },
+      {
+        "date": "2022-10-02",
+        "scope": "Province",
+        "metric": "Customers restored",
+        "value": 385000,
+        "qualifier": "More than",
+        "url": "https://www.nspower.ca/about-us/press-releases/2022/10/02/ns-power-hurricane-fiona-update",
+        "period": "morning"
+      }
     ],
-    "context":"Nova Scotia Power estimated that about 415,000 customers lost power during Fiona. Its follow-ups count customers restored. The October 2 bulletin gives a morning estimate without a precise time."
+    "context": "Nova Scotia Power estimated that about 415,000 customers lost power during Fiona. Its follow-ups count customers restored. The October 2 bulletin gives a morning estimate without a precise time.",
+    "peer": "fiona-pei",
+    "powerReviewed": "2026-11-19"
   },
   "island": {
-    "name":"Vancouver Island windstorm", "province":"British Columbia", "region":"576", "zone":"America/Vancouver", "start":"2024-11-19","end":"2024-11-23",
-    "powerScope":"Vancouver Island, Gulf Islands and South Coast", "utility":"BC Hydro","utilityUrl":"https://www.bchydro.com/power-outages/app/outage-map.html",
-    "bulletins":[
-      {"time":"2024-11-19T22:00:00-08:00","scope":"Reported storm area","metric":"Customers without power","value":181000,"qualifier":"Reported","url":"https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"},
-      {"time":"2024-11-20T06:30:00-08:00","scope":"Reported storm area","metric":"Customers without power","value":95000,"qualifier":"About","url":"https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"},
-      {"time":"2024-11-20T11:30:00-08:00","scope":"Reported storm area","metric":"Customers without power","value":90000,"qualifier":"About","url":"https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"},
-      {"time":"2024-11-20T17:00:00-08:00","scope":"Reported storm area","metric":"Customers without power","value":65000,"qualifier":"About","url":"https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"},
-      {"time":"2024-11-21T06:30:00-08:00","scope":"Vancouver Island and Gulf Islands","metric":"Customers without power","value":28000,"qualifier":"About","url":"https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"},
-      {"time":"2024-11-22T16:00:00-08:00","scope":"Vancouver Island and Gulf Islands","metric":"Customers without power","value":5000,"qualifier":"About","url":"https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"}
+    "name": "Vancouver Island windstorm",
+    "province": "British Columbia",
+    "region": "576",
+    "zone": "America/Vancouver",
+    "start": "2024-11-19",
+    "end": "2024-11-23",
+    "powerScope": "Vancouver Island, Gulf Islands and South Coast",
+    "utility": "BC Hydro",
+    "utilityUrl": "https://www.bchydro.com/power-outages/app/outage-map.html",
+    "bulletins": [
+      {
+        "time": "2024-11-19T22:00:00-08:00",
+        "scope": "Reported storm area",
+        "metric": "Customers without power",
+        "value": 181000,
+        "qualifier": "Reported",
+        "url": "https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"
+      },
+      {
+        "time": "2024-11-20T06:30:00-08:00",
+        "scope": "Reported storm area",
+        "metric": "Customers without power",
+        "value": 95000,
+        "qualifier": "About",
+        "url": "https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"
+      },
+      {
+        "time": "2024-11-20T11:30:00-08:00",
+        "scope": "Reported storm area",
+        "metric": "Customers without power",
+        "value": 90000,
+        "qualifier": "About",
+        "url": "https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"
+      },
+      {
+        "time": "2024-11-20T17:00:00-08:00",
+        "scope": "Reported storm area",
+        "metric": "Customers without power",
+        "value": 65000,
+        "qualifier": "About",
+        "url": "https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"
+      },
+      {
+        "time": "2024-11-21T06:30:00-08:00",
+        "scope": "Vancouver Island and Gulf Islands",
+        "metric": "Customers without power",
+        "value": 28000,
+        "qualifier": "About",
+        "url": "https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"
+      },
+      {
+        "time": "2024-11-22T16:00:00-08:00",
+        "scope": "Vancouver Island and Gulf Islands",
+        "metric": "Customers without power",
+        "value": 5000,
+        "qualifier": "About",
+        "url": "https://www.bchydro.com/news/press_centre/news_releases/2024/november-island-windstorm.html"
+      }
     ],
-    "context":"BC Hydro reported utility customers still without power. Its final two figures cover Vancouver Island and the Gulf Islands. IODA measures the entire province, including places outside the storm area."
+    "context": "BC Hydro reported utility customers still without power. Its final two figures cover Vancouver Island and the Gulf Islands. IODA measures the entire province, including places outside the storm area.",
+    "powerReviewed": "2026-11-19"
+  },
+  "fiona-pei": {
+    "province": "Prince Edward Island",
+    "region": "585",
+    "zone": "America/Halifax",
+    "utility": "Maritime Electric",
+    "utilityUrl": "https://www.maritimeelectric.com/",
+    "name": "Hurricane Fiona",
+    "start": "2022-09-24",
+    "end": "2022-10-03",
+    "peer": "fiona",
+    "powerScope": "Maritime Electric service area",
+    "context": "Maritime Electric said about 83,200 customers were without power when repairs began at daybreak on September 24. Its regulatory filing gives no exact hour. Customers with damaged equipment or access problems could wait longer than the main restoration effort.",
+    "bulletins": [
+      {
+        "date": "2022-09-24",
+        "period": "daybreak",
+        "scope": "Maritime Electric customers",
+        "metric": "Customers without power",
+        "value": 83200,
+        "qualifier": "About",
+        "url": "https://www.maritimeelectric.com/media/ve4jkkrx/app-for-recovery-of-fiona-restoration-costs-effective-mar-1-2024-filed-nov-2-2023.pdf#page=8"
+      }
+    ],
+    "powerReviewed": "2026-12-06"
+  },
+  "ice-on": {
+    "name": "April ice storm",
+    "start": "2023-04-05",
+    "end": "2023-04-12",
+    "province": "Ontario",
+    "region": "580",
+    "zone": "America/Toronto",
+    "utility": "Hydro Ottawa",
+    "utilityUrl": "https://hydroottawa.com/en/residential/outages-safety/outage-centre",
+    "peer": "ice-qc",
+    "powerScope": "Hydro Ottawa customers only",
+    "context": "Freezing rain knocked out power across eastern Ontario and Québec. Ottawa is only part of Ontario. Even a large outage in one city can barely move the provincial line. Times below refer to the counts, which sometimes preceded the news releases.",
+    "bulletins": [
+      {
+        "time": "2023-04-06T18:30:00-04:00",
+        "scope": "Hydro Ottawa",
+        "metric": "Customers without power",
+        "value": 34000,
+        "qualifier": "Just under",
+        "url": "https://hydroottawa.com/en/news-releases/630-pm-update-restoration-efforts-focused-20-large-clusters"
+      },
+      {
+        "time": "2023-04-07T09:30:00-04:00",
+        "scope": "Hydro Ottawa",
+        "metric": "Customers without power",
+        "value": 16000,
+        "qualifier": "About",
+        "url": "https://hydroottawa.com/en/news-releases/930-am-update-hydro-ottawa-makes-significant-progress-customer-restorations"
+      },
+      {
+        "time": "2023-04-07T16:30:00-04:00",
+        "scope": "Hydro Ottawa",
+        "metric": "Customers without power",
+        "value": 8500,
+        "qualifier": "About",
+        "url": "https://hydroottawa.com/en/news-releases/500-pm-update-hydro-ottawa-makes-progress-restoration-efforts-bring-power-back"
+      },
+      {
+        "time": "2023-04-08T09:30:00-04:00",
+        "scope": "Hydro Ottawa",
+        "metric": "Customers without power",
+        "value": 2900,
+        "qualifier": "About",
+        "url": "https://hydroottawa.com/en/news-releases/1100-am-update-hydro-ottawa-continues-restore-power-remaining-customers"
+      }
+    ],
+    "powerReviewed": "2026-12-06"
+  },
+  "ice-qc": {
+    "name": "April ice storm",
+    "start": "2023-04-05",
+    "end": "2023-04-12",
+    "province": "Québec",
+    "region": "581",
+    "zone": "America/Toronto",
+    "utility": "Hydro-Québec",
+    "utilityUrl": "https://poweroutages.hydroquebec.com/poweroutages/",
+    "peer": "ice-on",
+    "powerScope": "Montréal on April 6 and Québec on April 10",
+    "context": "Hydro-Québec reported almost 1,125,000 affected customers over the storm. The April 6 count below covers Montréal alone and has no exact time. The later count covers the whole utility. Subtracting them would give a misleading restoration figure.",
+    "bulletins": [
+      {
+        "date": "2023-04-06",
+        "period": "time unspecified",
+        "scope": "Montréal only",
+        "metric": "Customers affected",
+        "value": 485000,
+        "qualifier": "About",
+        "url": "https://news.hydroquebec.com/news/press-releases/all-quebec/hydro-quebec-provides-an-update-on-the-outages-1941.html"
+      },
+      {
+        "time": "2023-04-10T09:00:00-04:00",
+        "scope": "Hydro-Québec service area",
+        "metric": "Households without power",
+        "value": 38000,
+        "qualifier": "About",
+        "url": "https://news.hydroquebec.com/news/press-releases/all-quebec/hydro-quebec-provides-an-update-on-the-outages-1942.html"
+      }
+    ],
+    "powerReviewed": "2026-12-06"
   }
 }

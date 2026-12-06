@@ -5,7 +5,7 @@ export function sameHour(points,iso) {
   if(!iso)return null;
   const stamp=Date.parse(iso);
   if(!Number.isFinite(stamp))return null;
-  return points.find(p=>p[0]===Math.floor(stamp/3600000)*3600)??null;
+  return points.find(p=>p[0]<=stamp/1000 && stamp/1000<p[0]+3600)??null;
 }
 export function asCSV(rows) {
   return rows.map(r=>r.map(s=>'"'+String(s??'').replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';
