@@ -19,3 +19,22 @@
 #axis{display:block;margin:1rem 0 .3rem}
 #hour{width:100%}
 details{margin-top:1rem}
+header{padding-block:1rem 1.3rem}
+header nav{margin-bottom:.75rem;padding-bottom:.6rem}
+.brand{color:var(--sun);font-weight:700}
+h1{font-size:clamp(1.85rem,3.8vw,3.2rem)}
+header p{font-size:1rem;max-width:76ch}
+#period{margin:.25rem 0 .75rem}
+.signals{display:grid;grid-template-columns:1.25fr 1fr;gap:1.4rem}
+.signals p,.power-note p{margin:.25rem 0 .6rem}
+#signals>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.2rem .6rem;margin-bottom:.55rem}
+#signals>div>div{position:relative;width:100%;height:.85rem;background:#d1dbd3}
+#signals>div>div:after{content:"";position:absolute;left:var(--usual);top:-3px;bottom:-3px;border-right:2px solid var(--ink)}
+#signals>div>div span{display:block;height:100%;background:#127268}
+#signals>div:last-child>div span{background:#456891}
+.power-note{padding:.85rem 1rem;border-left:4px solid #ad742b;background:#fff3da;margin:.65rem 0 1.5rem}
+.power-note button{margin:.25rem .6rem .25rem 0}
+#cursor{font-weight:650}
+#hour{margin-bottom:1.1rem}
+.actions{align-items:end}
+@media(max-width:700px){.signals,.controls{grid-template-columns:1fr;gap:.5rem}.controls{padding:.7rem}header p{font-size:.95rem}header nav{font-size:.85rem}#graph svg{min-height:10rem}}

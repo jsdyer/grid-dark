@@ -30,11 +30,28 @@ def main():
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 url=f"http://127.0.0.1:{server.server_port}/example-tool/"
-                page.goto(url)
+                page.goto(url+"?event=fiona&metric=ping-slash24&zone=local&units=change&hour=1664013600")
                 page.wait_for_selector("#results:visible")
                 assert page.locator("#low").inner_text()=="-54.0%"
                 assert page.locator("#rows tr").count()==4
+                assert "54.0% fewer" in page.inner_text("#answer")
+                assert "about 46 answered" in page.inner_text("#meaning")
+                assert "93.4% of typical" in page.inner_text("#signals")
+                assert "53 hours later" in page.inner_text("#nearby")
+                assert "230,000 customers restored" in page.inner_text("#nearby")
+                page.screenshot(path=str(screenshots / "fiona.png"))
+                page.click("#jump-report")
+                assert "reported during this hour" in page.inner_text("#power-heading")
+                assert "79.4% of typical" in page.inner_text("#signals")
+                assert page.is_hidden("#jump-report")
+                page.click("#later")
+                assert "hour=1664290800" in page.url
+                page.click("#last")
+                assert page.is_disabled("#later")
+                page.click("#jump-low")
+                assert "hour=1664013600" in page.url
                 page.select_option("#metric","bgp")
+                assert "6.6% below" in page.inner_text("#answer")
                 assert page.locator("#low").inner_text()=="-6.6%"
                 page.select_option("#event","island")
                 assert page.locator("#rows tr").count()==6
@@ -46,13 +63,15 @@ def main():
                 for recent in ["recent-fiona","recent-island"]:
                     page.select_option("#event",recent)
                     assert "no matched utility bulletins" in page.locator("#power").inner_text()
+                    assert page.is_hidden("#jump-report")
+                    assert page.is_hidden("#reports table")
                     assert int(page.locator("#dailySummary").inner_text().split()[0])>=1
                 page.select_option("#event","nov-2026")
                 page.select_option("#metric","ping-slash24")
                 assert page.locator("#coverage").inner_text()=="80 / 168"
                 page.locator("#jump-low").click()
-                assert "39 fewer" in page.locator("#answer").inner_text()
-                assert "2.3% lower, or 97.7%" in page.locator("#meaning").inner_text()
+                assert "39 fewer" in page.locator("#difference").inner_text()
+                assert "2.3% fewer" in page.locator("#answer").inner_text()
                 assert "zero line means 1,669 groups" in page.locator("#axis").inner_text()
                 assert page.locator("#pair strong").all_inner_texts()==["1,669 groups","1,630 groups"]
                 page.locator("details:has(#reading) summary").click()
@@ -60,6 +79,7 @@ def main():
                 page.locator("#gaps button").click()
                 assert "0 of 6" in page.locator("#reading").inner_text()
                 assert "No usable reading" in page.locator("#answer").inner_text()
+                assert "No reading" in page.inner_text("#signals")
                 assert page.locator("#pair strong").last.inner_text()=="Unavailable"
                 page.select_option("#zone","local")
                 assert "0 of 6" in page.locator("#reading").inner_text()
@@ -76,7 +96,7 @@ def main():
                 assert "100% line" in page.locator("#axis").inner_text()
                 page.locator(".examples a").nth(1).click()
                 page.locator("#answer").wait_for()
-                assert "39 fewer" in page.locator("#answer").inner_text()
+                assert "39 fewer" in page.locator("#difference").inner_text()
                 page.locator(".comparison").scroll_into_view_if_needed()
                 page.screenshot(path=str(screenshots / "desktop.png"))
                 page.set_viewport_size({"width":320,"height":844})
@@ -85,6 +105,7 @@ def main():
                 page.locator("#gap-example").click()
                 page.locator("#answer").wait_for()
                 assert "No usable reading" in page.locator("#answer").inner_text()
+                assert "No reading" in page.inner_text("#signals")
                 assert not errors, errors
                 browser.close()
             print("Browser checks passed: project subpath, source data, interactive filters, CSV and mobile layout")

@@ -1,8 +1,8 @@
-import {gaps,coverage,sameHour,asCSV,plotValue} from './model.mjs?v=compare';
+import {gaps,coverage,sameHour,asCSV,plotValue} from './model.mjs?v=storm2';
 const $=id=>document.getElementById(id);
 const node=(t,s)=>{const n=document.createElement(t);n.textContent=s;return n};
 let edition,archive,c,series,points,activeZone;
-const fmt=ts=>new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:activeZone}).format(ts*1000);
+const fmt=ts=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short',timeZone:activeZone}).format(ts*1000);
 const svg=(t,attrs,text)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',t);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text)n.textContent=text;return n};
 const num=value=>value.toLocaleString('en-CA',{maximumFractionDigits:4});
 const mode=()=>$('units').value;
@@ -12,9 +12,49 @@ const signed=v=>(v>0?'+':'')+v.toFixed(1)+'%';
 const label=p=>value(p)==null?'No reading':mode()==='change'?signed(value(p)):isPercent()?p[1].toFixed(1)+'%':num(p[3])+' groups';
 const routing=()=>$('metric').value==='bgp';
 const measure=()=>routing()?'visible in routing data':'replying to tests';
+// Each signal has its own denominator. Keep the tick aligned even above 100%.
+function signalBars(p){
+ const rows=[['ping-slash24','Groups replying'],['bgp','Addresses covered by routes']].map(([key,name])=>{
+  const point=c.signals[key].points.find(q=>q[0]===p[0]);
+  return {name,share:point?.[1],missing:point?.[3]==null};
+ });
+ const max=Math.max(100,...rows.map(r=>r.share??0));
+ $('signals').replaceChildren(...rows.map(({name,share,missing})=>{
+  const row=node('div',''),track=node('div','');
+  row.append(node('span',name),node('strong',share==null?(missing?'No reading':'No reference'):share.toFixed(1)+'% of typical'));
+  if(share!=null){
+   const bar=node('span','');bar.style.width=100*share/max+'%';
+   track.style.setProperty('--usual',10000/max+'%');track.append(bar);row.append(track);
+  }
+  return row;
+ }));
+}
+function electricity(p){
+ const jump=$('jump-report'),box=$('nearby');
+ jump.hidden=true;
+ const timed=c.bulletins.map(b=>({b,q:sameHour(points,b.time)})).filter(r=>r.q)
+  .sort((a,b)=>Math.abs(a.q[0]-p[0])-Math.abs(b.q[0]-p[0]));
+ const nearest=timed[0];
+ if(!nearest){
+  $('power-heading').textContent='No timed electricity reports in this view';
+  box.textContent='The internet readings alone cannot establish whether power was out. Choose a historical storm to compare the two records.';
+  return;
+ }
+ const {b,q}=nearest,delta=(q[0]-p[0])/3600;
+ $('power-heading').textContent=delta?'No timed electricity report matches this hour':c.utility+' reported during this hour';
+ const link=node('a',fmt(Date.parse(b.time)/1000));link.href=b.url;
+ box.replaceChildren(delta?'Nearest timed update from '+c.utility+' ('+Math.abs(delta)+(Math.abs(delta)===1?' hour ':' hours ')+(delta>0?'later':'earlier')+'), ':'',link,' — '+b.qualifier+' '+num(b.value)+' '+b.metric.toLowerCase()+' ('+b.scope+').');
+ if(delta){
+  if(q[1]!=null)box.append(' At that update, '+(routing()?'published route coverage was ':'the number of groups replying was ')+q[1].toFixed(1)+'% of typical.');
+  jump.hidden=false;jump.textContent='See the internet reading at that update';
+  jump.onclick=()=>{choose(points.indexOf(q));$('title').focus()};
+ }
+}
 function compare(p){
  const typical=series.baseline,now=p[3];
  $('selected-time').textContent=fmt(p[0])+' · '+c.province;
+ signalBars(p);electricity(p);
+ $('later').disabled=!points.some(q=>q[0]===p[0]+86400);
  const pair=$('pair');pair.replaceChildren();
  for(const [name,count] of [['Typical hour the week before',typical],['Selected hour',now]]){
   const row=node('div',''),track=node('div','');
@@ -34,12 +74,17 @@ function compare(p){
   meaning='Too few usable hours or a zero count in the previous week prevents a percentage comparison.';
  }else{
   const diff=now-typical,change=Math.abs(p[1]-100);
-  answer=diff===0?'The count matched the previous week’s typical hour':num(Math.abs(diff))+' '+(diff<0?'fewer':'more')+' address '+(Math.abs(diff)===1?'group':'groups')+' '+measure();
-  meaning='The hourly count was '+num(now)+', compared with '+num(typical)+' in a typical hour the week before. ';
-  meaning+=change===0?'That is 100% of the usual count when rounded to one decimal place.':'That is '+change.toFixed(1)+'% '+(diff<0?'lower':'higher')+', or '+p[1].toFixed(1)+'% of the usual count.';
+  const what=routing()?'Published route coverage':'The number of address groups replying';
+  answer=change===0?what+' matched the usual level to one decimal place':what+' was '+change.toFixed(1)+'% '+(diff<0?'below':'above')+' usual';
+  if(!routing()&&change!==0)answer=change.toFixed(1)+'% '+(diff<0?'fewer':'more')+' address groups answered internet tests than usual';
+  const ratio='about '+num(p[1]);
+  meaning=(now===points[lowIndex()][3]?'This is the lowest count on the chart. ':'')+
+   (routing()?'For every 100 address groups typically covered by published routes, the equivalent of '+ratio+' were covered this hour.':'For every 100 groups of internet addresses that usually answer tests, '+ratio+' answered this hour.')+
+   ' The totals can include different groups.';
  }
- $('cursor').textContent=fmt(p[0])+' · '+label(p)+' · '+answer;
- $('answer').textContent=answer;$('meaning').textContent=meaning+' These counts cannot tell us how many homes lost internet or electricity.';
+ $('difference').textContent=now==null||!typical?'':now===typical?'The counts matched.':num(Math.abs(now-typical))+' '+(now<typical?'fewer':'more')+' address '+(Math.abs(now-typical)===1?'group':'groups')+' '+measure()+' than usual, comparing medians.';
+ $('cursor').textContent=fmt(p[0])+' · '+label(p)+' · '+answer+'. '+$('power-heading').textContent+'.';
+ $('answer').textContent=answer;$('meaning').textContent=meaning;
 }
 const lowIndex=()=>points.reduce((best,p,i)=>p[3]!=null&&(best<0||p[3]<points[best][3])?i:best,-1);
 function choose(i){$('hour').value=String(i);detail();}
@@ -134,8 +179,11 @@ function render(reset=false){
  const dates=new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
  $('period').textContent=dates.formatRange(new Date(c.start),new Date(Date.parse(c.end)-86400000));
  $('context').textContent=c.context;
+ $('trend').textContent=routing()?'How did published routes change?':'When did replies drop or recover?';
+ $('report-label').textContent=routing()?'Published routes':'Groups replying';
+ $('rows').closest('table').hidden=!c.bulletins.length;
  $('measure').textContent=routing()?'Routing monitors watch which groups of internet addresses have a published path to them. This is called BGP visibility. A path can still be advertised when devices cannot connect.':'Georgia Tech’s IODA sends small test messages (pings) to internet addresses across the province. This is called active probing. It counts groups of addresses that reply. Each group covers 256 possible addresses. Some networks ignore pings.';
- $('scale').textContent='The bars compare hourly counts. “Typical” means the middle value (median) across usable hours in the seven days before this chart begins.';
+ $('scale').textContent='Both bars start at zero. A group covers 256 possible addresses. Counts can have decimals because the middle two readings are averaged when there is an even number. “Typical” means the middle value (median) across usable hours in the seven days before this chart begins.';
  const base=series.baseline?num(series.baseline)+' groups':'no usable comparison';
  $('axis').textContent=mode()==='change'?'Above or below a typical hour. The dashed zero line means '+base+'.':mode()==='percent'?'Share of the typical count. The dashed 100% line means '+base+'. Values can exceed 100%.':'Number of address groups '+measure()+'.'+(series.baseline?' The dashed line marks '+base+'.':'');
  $('hour').replaceChildren(...points.map((p,i)=>new Option(fmt(p[0])+' · '+label(p),i)));
@@ -158,9 +206,11 @@ function render(reset=false){
  const days=Object.entries(archive[c.region]??{}).sort((a,b)=>b[0].localeCompare(a[0]));
  $('dailySummary').textContent=days.length+' complete dates in '+c.province;
  $('archiveRows').replaceChildren(...days.map(([day,entry])=>{const s=entry.signals[$('metric').value],tr=node('tr','');tr.append(...[day,s.minimum+'%',s.median+'%',s.hours,entry.baselineStart].map(v=>node('td',v)));return tr}));
- $('results').hidden=false;$('status').textContent='Selected internet data retrieved '+(c.retrieved||edition.retrieved);
+ $('results').hidden=false;$('status').hidden=true;
  detail();
 }
+$('later').onclick=()=>choose(points.findIndex(q=>q[0]===points[+$('hour').value][0]+86400));
+$('last').onclick=()=>choose(points.findLastIndex(p=>p[3]!=null));
 $('jump-low').onclick=()=>choose(lowIndex());
 $('slider').oninput=()=>choose(+$('slider').value);
 window.addEventListener('resize',()=>{if(points)chart(+$('hour').value);});
@@ -180,4 +230,4 @@ async function start(){const res=await fetch('./events.json?v=medians');if(!res.
  for(const id of ['event','metric','zone','units']){const input=$(id),v=query.get(id);if([...input.options].some(o=>o.value===v))input.value=v;input.addEventListener('change',()=>render(id==='event'))}
  render();
 }
-start().catch(()=>{$('status').textContent='This edition could not be read. Reload the page to try again.'});
+start().catch(()=>{$('status').hidden=false;$('status').textContent='This edition could not be read. Reload the page to try again.'});

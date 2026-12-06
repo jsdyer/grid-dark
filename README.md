@@ -5,10 +5,10 @@
 Explore Hurricane Fiona in Nova Scotia in 2022 and the November 2024 Vancouver Island windstorm. Match dated electricity bulletins with hourly provincial internet measurements, inspect the lowest hour by metric and download the comparison. Two recent views and a growing daily internet archive cover British Columbia and Nova Scotia.
 
 <!-- coolcode:guide -->
-Choose the Nova Scotia 97.7% example. A typical hour the week before had 1,669 groups of internet addresses replying to tests. The selected hour had 1,630. That is 39 fewer groups, a 2.3% drop. Compare this with Hurricane Fiona or inspect a grey gap to see why an hour has no reading.
+Open Hurricane Fiona at 7 a.m. Atlantic time on September 24, 2022. Nova Scotia had about 46 groups of internet addresses answering tests for every 100 in a typical hour before the storm. Published routes still covered 93.4% of their usual address space. Jump to the nearest timed power update, 53 hours later, to see how replies had changed. Neither percentage measures homes without service.
 <!-- /coolcode:guide -->
 
-The default chart shows percentage change. Zero means the hourly count matched the previous week’s median to the displayed precision. Use the chart selector to see the same measurement with the median set to 100%, or switch to counts. Saved links with `units=percent` still open the 100% view. Both bars start at zero and use the same scale. An unavailable hour has no bar.
+The default chart shows percentage change. Zero means the hourly count matched the previous week’s median to the displayed precision. Use the chart selector to see the same measurement with the median set to 100%, or switch to counts. Saved links with `units=percent` still open the 100% view. The two signals each use their own typical count and share a percentage scale. The detailed count bars for the selected signal start at zero and use the same count scale. The electricity panel matches the selected hour or labels the nearest timed report and its distance in hours. It never estimates a customer count between reports. The 24-hour button advances by elapsed time, including across clock changes. An unavailable hour has no bar.
 
 ## Read the measures
 
