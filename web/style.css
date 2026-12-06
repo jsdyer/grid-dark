@@ -38,3 +38,13 @@ header p{font-size:1rem;max-width:76ch}
 #hour{margin-bottom:1.1rem}
 .actions{align-items:end}
 @media(max-width:700px){.signals,.controls{grid-template-columns:1fr;gap:.5rem}.controls{padding:.7rem}header p{font-size:.95rem}header nav{font-size:.85rem}#graph svg{min-height:10rem}}
+
+.lesson{max-width:85ch;margin:.7rem 0 1rem}
+.lesson p,.lesson details{margin:.25rem 0}
+.lesson code{white-space:nowrap}
+#meaning,#takeaway{margin:.5rem 0}
+.signals{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)}
+.sample{display:grid;grid-template-columns:repeat(auto-fit,minmax(10rem,1fr));gap:.45rem;margin:.6rem 0}
+.sample span{border-left:4px solid var(--accent);padding:.5rem .8rem;background:#e5f1ed}
+.sample span:last-child{border-color:#8f9994;background:#eee}
+.sample b{display:block}

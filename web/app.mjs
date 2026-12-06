@@ -9,12 +9,12 @@ const mode=()=>$('units').value;
 const isPercent=()=>mode()!=='blocks';
 const value=p=>plotValue(p,mode());
 const signed=v=>(v>0?'+':'')+v.toFixed(1)+'%';
-const label=p=>value(p)==null?'No reading':mode()==='change'?signed(value(p)):isPercent()?p[1].toFixed(1)+'%':num(p[3])+' groups';
+const label=p=>value(p)==null?'No reading':mode()==='change'?signed(value(p)):isPercent()?p[1].toFixed(1)+'%':num(p[3])+' blocks';
 const routing=()=>$('metric').value==='bgp';
 const measure=()=>routing()?'visible in routing data':'replying to tests';
 // Each signal has its own denominator. Keep the tick aligned even above 100%.
 function signalBars(p){
- const rows=[['ping-slash24','Groups replying'],['bgp','Addresses covered by routes']].map(([key,name])=>{
+ const rows=[['ping-slash24','Blocks with replies'],['bgp','Addresses covered by routes']].map(([key,name])=>{
   const point=c.signals[key].points.find(q=>q[0]===p[0]);
   return {name,share:point?.[1],missing:point?.[3]==null};
  });
@@ -45,7 +45,7 @@ function electricity(p){
  const link=node('a',fmt(Date.parse(b.time)/1000));link.href=b.url;
  box.replaceChildren(delta?'Nearest timed update from '+c.utility+' ('+Math.abs(delta)+(Math.abs(delta)===1?' hour ':' hours ')+(delta>0?'later':'earlier')+'), ':'',link,' — '+b.qualifier+' '+num(b.value)+' '+b.metric.toLowerCase()+' ('+b.scope+').');
  if(delta){
-  if(q[1]!=null)box.append(' At that update, '+(routing()?'published route coverage was ':'the number of groups replying was ')+q[1].toFixed(1)+'% of typical.');
+  if(q[1]!=null)box.append(' At that update, '+(routing()?'published route coverage was ':'the number of blocks with replies was ')+q[1].toFixed(1)+'% of typical.');
   jump.hidden=false;jump.textContent='See the internet reading at that update';
   jump.onclick=()=>{choose(points.indexOf(q));$('title').focus()};
  }
@@ -58,7 +58,7 @@ function compare(p){
  const pair=$('pair');pair.replaceChildren();
  for(const [name,count] of [['Typical hour the week before',typical],['Selected hour',now]]){
   const row=node('div',''),track=node('div','');
-  row.append(node('span',name),node('strong',count==null?'Unavailable':num(count)+' groups'));
+  row.append(node('span',name),node('strong',count==null?'Unavailable':num(count)+' blocks'));
   if(count!=null){
    const bar=node('span','');bar.style.width=(100*count/Math.max(1,typical||0,now||0))+'%';
    track.append(bar);row.append(track);
@@ -70,19 +70,31 @@ function compare(p){
   answer='No usable reading for this hour';
   meaning='The source supplied '+p[2]+' of '+coverage(series).expected+' expected readings. The gap leaves internet conditions unknown. A measured zero would appear on the chart.';
  }else if(!typical){
-  answer=num(now)+' address groups '+measure();
+  answer=num(now)+' address blocks '+measure();
   meaning='Too few usable hours or a zero count in the previous week prevents a percentage comparison.';
  }else{
   const diff=now-typical,change=Math.abs(p[1]-100);
-  const what=routing()?'Published route coverage':'The number of address groups replying';
-  answer=change===0?what+' matched the usual level to one decimal place':what+' was '+change.toFixed(1)+'% '+(diff<0?'below':'above')+' usual';
-  if(!routing()&&change!==0)answer=change.toFixed(1)+'% '+(diff<0?'fewer':'more')+' address groups answered internet tests than usual';
-  const ratio='about '+num(p[1]);
-  meaning=(now===points[lowIndex()][3]?'This is the lowest count on the chart. ':'')+
-   (routing()?'For every 100 address groups typically covered by published routes, the equivalent of '+ratio+' were covered this hour.':'For every 100 groups of internet addresses that usually answer tests, '+ratio+' answered this hour.')+
-   ' The totals can include different groups.';
+  const rounded=n=>n>0&&n<1?num(n):num(Math.round(n));
+  const direction=diff<0?'fewer':'more';
+  const subject=routing()?'Published routes covered':'Tests got replies from';
+  answer=subject+' about '+rounded(now)+' blocks, compared with '+rounded(typical)+' in a typical hour';
+  const comparison=change===0?'That rounds to 100% of the usual count.':
+   'That is '+num(+change.toFixed(1))+'% '+direction+' blocks than usual.';
+  meaning=comparison+' “Typical” comes from the seven days before the chart starts. These counts are rounded. '+
+   (now===points[lowIndex()][3]?'This is the lowest measured count on the chart.':'');
  }
- $('difference').textContent=now==null||!typical?'':now===typical?'The counts matched.':num(Math.abs(now-typical))+' '+(now<typical?'fewer':'more')+' address '+(Math.abs(now-typical)===1?'group':'groups')+' '+measure()+' than usual, comparing medians.';
+ const routes=c.signals.bgp.points.find(q=>q[0]===p[0])?.[1];
+ const replies=c.signals['ping-slash24'].points.find(q=>q[0]===p[0])?.[1];
+ const takeaway=$('takeaway');
+ takeaway.textContent='';
+ if(replies!=null&&routes!=null){
+  const gap=100-replies;
+  takeaway.textContent='For every 100 blocks that typically answered, the tests heard back from about '+num(replies)+' this hour. '+
+   (gap>50?'Less than half the usual number answered, a possible sign of a widespread disruption. ':'')+
+   'Networks published directions covering '+num(routes)+'% of the usual amount of address space.';
+ }
+ takeaway.hidden=!takeaway.textContent;
+ $('difference').textContent=now==null||!typical?'':now===typical?'The counts matched.':num(Math.abs(now-typical))+' '+(now<typical?'fewer':'more')+' address '+(Math.abs(now-typical)===1?'block':'blocks')+' '+measure()+' than usual, comparing medians.';
  $('cursor').textContent=fmt(p[0])+' · '+label(p)+' · '+answer+'. '+$('power-heading').textContent+'.';
  $('answer').textContent=answer;$('meaning').textContent=meaning;
 }
@@ -136,7 +148,7 @@ function detail(){
  let note;
  if(p[3]==null)note=sampleText+' At least '+required+' are needed. We cannot tell how many blocks were reachable or visible during this hour.';
  else {
-  note='Hourly median of '+num(p[3])+' address groups '+measure()+'. '+sampleText;
+  note='Hourly median of '+num(p[3])+' address blocks '+measure()+'. '+sampleText;
   if(series.baseline){
    const change=p[1]-100;
    note+=' '+num(p[3])+' ÷ '+num(series.baseline)+' × 100 = '+p[1].toFixed(1)+'% (rounded). ';
@@ -172,20 +184,20 @@ function render(reset=false){
  if(!series.baseline)$('units').value='blocks';
  const low=points[lowIndex()];
  $('low').textContent=label(low);
- $('lowtime').textContent=fmt(low[0])+' · '+num(low[3])+' groups '+measure()+'. Only measured hours are included.';
+ $('lowtime').textContent=fmt(low[0])+' · '+num(low[3])+' blocks '+measure()+'. Only measured hours are included.';
  $('ref').textContent=series.baseline?num(series.baseline):'Unavailable';
- $('base').textContent=(series.baseline?'Median number of address groups '+measure()+'. ':'A reference needs 84 usable hours and a positive median. ')+series.baselineHours+' of 168 hours usable in the preceding week, starting '+fmt(points[0][0]-604800)+'.';
+ $('base').textContent=(series.baseline?'Median number of address blocks '+measure()+'. ':'A reference needs 84 usable hours and a positive median. ')+series.baselineHours+' of 168 hours usable in the preceding week, starting '+fmt(points[0][0]-604800)+'.';
  $('title').textContent=c.name+' · '+c.province;
  const dates=new Intl.DateTimeFormat('en-CA',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
  $('period').textContent=dates.formatRange(new Date(c.start),new Date(Date.parse(c.end)-86400000));
  $('context').textContent=c.context;
  $('trend').textContent=routing()?'How did published routes change?':'When did replies drop or recover?';
- $('report-label').textContent=routing()?'Published routes':'Groups replying';
+ $('report-label').textContent=routing()?'Published routes':'Blocks with replies';
  $('rows').closest('table').hidden=!c.bulletins.length;
- $('measure').textContent=routing()?'Routing monitors watch which groups of internet addresses have a published path to them. This is called BGP visibility. A path can still be advertised when devices cannot connect.':'Georgia Tech’s IODA sends small test messages (pings) to internet addresses across the province. This is called active probing. It counts groups of addresses that reply. Each group covers 256 possible addresses. Some networks ignore pings.';
- $('scale').textContent='Both bars start at zero. A group covers 256 possible addresses. Counts can have decimals because the middle two readings are averaged when there is an even number. “Typical” means the middle value (median) across usable hours in the seven days before this chart begins.';
- const base=series.baseline?num(series.baseline)+' groups':'no usable comparison';
- $('axis').textContent=mode()==='change'?'Above or below a typical hour. The dashed zero line means '+base+'.':mode()==='percent'?'Share of the typical count. The dashed 100% line means '+base+'. Values can exceed 100%.':'Number of address groups '+measure()+'.'+(series.baseline?' The dashed line marks '+base+'.':'');
+ $('measure').textContent=routing()?'Routing monitors watch which blocks of internet addresses have a published path to them. This is called BGP visibility. A path can still be advertised when devices cannot connect.':'Georgia Tech’s IODA sends small test messages (pings) to internet addresses across the province. This is called active probing. It counts address blocks where tests detect replies. Some networks ignore pings.';
+ $('scale').textContent='Both bars start at zero. A block covers 256 possible addresses. Counts can have decimals because the middle two readings are averaged when there is an even number. “Typical” means the middle value (median) across usable hours in the seven days before this chart begins.';
+ const base=series.baseline?num(series.baseline)+' blocks':'no usable comparison';
+ $('axis').textContent=mode()==='change'?'Above or below a typical hour. The dashed zero line means '+base+'.':mode()==='percent'?'Share of the typical count. The dashed 100% line means '+base+'. Values can exceed 100%.':'Number of address blocks '+measure()+'.'+(series.baseline?' The dashed line marks '+base+'.':'');
  $('hour').replaceChildren(...points.map((p,i)=>new Option(fmt(p[0])+' · '+label(p),i)));
  const index=points.findIndex(p=>p[0]===previous);
  $('hour').value=String(index<0?lowIndex():index);
