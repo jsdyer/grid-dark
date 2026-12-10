@@ -2,6 +2,7 @@
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import json
 import shutil
 import tempfile
 import threading
@@ -73,14 +74,27 @@ def main():
                     assert int(page.locator("#dailySummary").inner_text().split()[0])>=1
                 page.select_option("#event","nov-2026")
                 page.select_option("#metric","ping-slash24")
+                # A rolling region with too few baseline hours selects blocks.
+                # Exercise the example independently of that earlier selection.
+                page.select_option("#units","blocks")
+                page.select_option("#units","change")
+                saved = json.loads((ROOT / "dist/nov-2026.json").read_text())
+                series = saved["signals"]["ping-slash24"]
+                typical = series["baseline"]
+                low = min(p[3] for p in series["points"] if p[3] is not None)
+                assert 0 < low < typical
+                def formatted(value):
+                    return page.evaluate("n=>n.toLocaleString('en-CA',{maximumFractionDigits:4})", value)
+                base_text, low_text = formatted(typical), formatted(low)
+                difference = formatted(typical - low) + " fewer"
                 assert page.locator("#coverage").inner_text()=="80 / 168"
                 page.locator("#jump-low").click()
-                assert "39 fewer" in page.locator("#difference").inner_text()
-                assert "2.3% fewer" in page.locator("#meaning").inner_text()
-                assert "zero line means 1,669 blocks" in page.locator("#axis").inner_text()
-                assert page.locator("#pair strong").all_inner_texts()==["1,669 blocks","1,630 blocks"]
+                assert difference in page.locator("#difference").inner_text()
+                assert f"{100*(1-low/typical):.1f}% fewer" in page.locator("#meaning").inner_text()
+                assert f"zero line means {base_text} blocks" in page.locator("#axis").inner_text()
+                assert page.locator("#pair strong").all_inner_texts()==[base_text+" blocks",low_text+" blocks"]
                 page.locator("details:has(#reading) summary").click()
-                assert "1,630 ÷ 1,669" in page.locator("#reading").inner_text()
+                assert f"{low_text} ÷ {base_text}" in page.locator("#reading").inner_text()
                 page.locator("#gaps button").click()
                 assert "0 of 6" in page.locator("#reading").inner_text()
                 assert "No usable reading" in page.locator("#answer").inner_text()
@@ -94,7 +108,7 @@ def main():
                 assert "0 of 6" in page.locator("#meaning").inner_text()
                 page.locator("#jump-low").click()
                 page.select_option("#units","blocks")
-                assert "1,630" in page.locator("#low").inner_text()
+                assert low_text in page.locator("#low").inner_text()
                 page.select_option("#metric","bgp")
                 assert "103 hours" in page.locator("#gaps button").inner_text()
                 page.select_option("#metric","ping-slash24")
@@ -102,7 +116,7 @@ def main():
                 assert "100% line" in page.locator("#axis").inner_text()
                 page.locator(".examples a").nth(1).click()
                 page.locator("#answer").wait_for()
-                assert "39 fewer" in page.locator("#difference").inner_text()
+                assert difference in page.locator("#difference").inner_text()
                 page.locator(".comparison").scroll_into_view_if_needed()
                 page.screenshot(path=str(screenshots / "desktop.png"))
                 page.set_viewport_size({"width":320,"height":844})
